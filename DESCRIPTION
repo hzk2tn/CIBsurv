@@ -1,0 +1,15 @@
+Package: CIBsurv
+Title: Confidence Intervals and Bands for Survival Analysis
+Version: 0.0.0.9000
+Authors@R: person("Jameson (Max)", "Clements", email = "maxclements032@gmail.com", role = c("aut", "cre"))
+Description: Tools for constructing, visualizing, and evaluating confidence
+    intervals and simultaneous confidence bands in survival analysis.
+License: GPL-3
+Encoding: UTF-8
+URL: https://github.com/hzk2tn/CIBsurv
+BugReports: https://github.com/hzk2tn/CIBsurv/issues
+Suggests:
+    testthat (>= 3.0.0)
+Config/testthat/edition: 3
+Config/roxygen2/markdown: TRUE
+Config/roxygen2/version: 8.1.2
