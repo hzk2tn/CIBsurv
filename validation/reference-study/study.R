@@ -108,6 +108,28 @@ run_reference_study <- function(output_dir, design = reference_design(),
   invisible(outputs)
 }
 
+combine_reference_shards <- function(paths) {
+  if (!length(paths)) stop("no shards provided")
+  shards <- lapply(paths, readRDS)
+  shards <- shards[order(vapply(shards, function(x) min(x$meta$ids), numeric(1)))]
+  template <- shards[[1]]$meta
+  keys <- setdiff(names(template), "ids")
+  if (any(!vapply(shards, function(x) identical(x$meta[keys], template[keys]), logical(1)))) {
+    stop("cannot combine shards with different method or scenario metadata")
+  }
+  ids <- unlist(lapply(shards, function(x) x$meta$ids), use.names = FALSE)
+  if (anyDuplicated(ids)) stop("duplicate replication identifiers")
+  template$ids <- ids
+  reps <- lapply(shards, function(x) x$result$replications)
+  list(meta = template, result = list(replications = list(
+    success = unlist(lapply(reps, `[[`, "success"), use.names = FALSE),
+    pointwise = do.call(rbind, lapply(reps, `[[`, "pointwise")),
+    pointwise_width = do.call(rbind, lapply(reps, `[[`, "pointwise_width")),
+    joint = unlist(lapply(reps, `[[`, "joint"), use.names = FALSE),
+    band = unlist(lapply(reps, `[[`, "band"), use.names = FALSE),
+    band_width = unlist(lapply(reps, `[[`, "band_width"), use.names = FALSE))))
+}
+
 paired_difference <- function(a, b, metric = c("pointwise", "joint", "band", "pointwise_width", "band_width"), time_index = 1L) {
   metric <- match.arg(metric)
   if (!identical(a$meta$scenario, b$meta$scenario) || !identical(a$meta$seed, b$meta$seed) ||

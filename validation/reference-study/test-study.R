@@ -36,3 +36,15 @@ test_that("shards resume and paired comparisons reject mismatches", {
   changed <- before[[2]]; changed$meta$seed <- changed$meta$seed + 1
   expect_error(paired_difference(before[[1]], changed), "not paired")
 })
+
+test_that("multi-chunk results can be paired without duplication", {
+  dir <- tempfile("reference-chunks-"); dir.create(dir)
+  design <- data.frame(n = 50L, censoring = 0, shape = 2, conf_level = .95)
+  paths <- run_reference_study(dir, design, methods = c("km-log", "km-loglog"), repetitions = 4, chunk_size = 2)
+  a <- combine_reference_shards(paths[grepl("_km-log_", paths)])
+  b <- combine_reference_shards(paths[grepl("_km-loglog_", paths)])
+  expect_equal(a$meta$ids, 1:4)
+  expect_equal(paired_difference(a, b, "joint")$paired_success, 4)
+  expect_equal(paired_difference(a, b, "pointwise_width", 2)$paired_success, 4)
+  expect_error(combine_reference_shards(rep(paths[1], 2)), "duplicate")
+})
