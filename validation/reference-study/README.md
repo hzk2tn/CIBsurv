@@ -1,0 +1,33 @@
+# Reference simulation study plan
+
+This is study infrastructure, not a replacement for the group's inference functions. The plan is proposed for review before any full campaign. `study.R` uses the current `evaluate_coverage()` API in PR #22; `run-pilot.R` is a bounded demonstration.
+
+## Prespecified design
+
+Use Weibull event times with scale 2 and shapes 0.5, 1, and 2; independent exponential censoring with expected proportions 0, 0.2, 0.4, and 0.6; sample sizes 50, 100, 250, and 500; and nominal levels 0.90, 0.95, and 0.99. The target is 2,000 replications per combination: 48 data-generating scenarios, 144 scenario/level combinations, and up to 1,152,000 method evaluations for four methods.
+
+Fix pointwise times at 0.5, 1, and 1.5, and the continuous band domain at [0.5, 1.5], in the units of scale 2. These times are specified before comparative results. They span early-to-moderate follow-up rather than the unstable far tail: under the proposed shapes, true survival at these times ranges approximately from 0.42 to 0.94. They are not selected adaptively from observed event times. A method is unsupported for a replicate if the requested time or domain extends beyond observed follow-up; this is recorded, never silently extrapolated.
+
+## References and interpretation
+
+- `survival::survfit` log and log-log Greenwood pointwise intervals are available in the standard survival package. They are pointwise intervals, not simultaneous bands. Both joint finite-time coverage and per-time coverage are evaluated.
+- `km.ci` 0.5-6 provides log Hall–Wellner (`loghall`) and log equal-precision (`logep`) bands for an unstratified Kaplan–Meier fit with independent censoring. Its printed documentation lists 90%, 95%, and 99% tables. A local smoke test found `logep` at 99% fails with missing `critical.value.nair.99`; the adapter explicitly marks that combination unsupported for this version. It is not treated as zero coverage or silently replaced by another critical value.
+- Bands are assessed only when the reference returns finite, ordered probabilities on the entire prespecified domain, with an available value at its left boundary and observed follow-up through the right boundary. Returned right-continuous steps are mapped onto the evaluation contract. Non-finite or invalid outputs and numerical warnings are recorded by the framework. No coarse grid is used for band coverage.
+
+Sources: [survival reference manual](https://cran.r-project.org/web/packages/survival/refman/survival.html); [km.ci reference manual](https://cran.r-project.org/web/packages/km.ci/refman/km.ci.html). Availability and numeric conventions should be revalidated if package versions change.
+
+## Pairing, summaries, and restart
+
+For each data-generating scenario, a stable scenario seed and replication ID select an L'Ecuyer simulation stream. Different methods and nominal levels rerun the same data stream and use separate inference substreams. `evaluate_coverage()` records success, warnings, errors, unsupported results, widths, times, and coverage. `paired_difference()` computes paired complete-case differences with a t interval and separately reports the number omitted. Complete-case results are conditional on both methods succeeding and do not resolve bias from differential failure.
+
+Each method/scenario/level/ID chunk is stored as an individually compressed RDS shard, written through a temporary file and renamed. Resume verifies exact scenario, IDs, versions, seed, and study/package source hashes before accepting an existing shard; mismatches stop rather than overwrite it. Run one writer per output directory; simultaneous writers and automatic cluster orchestration are not implemented. Preserve all shards and keep pilot and full-study directories separate.
+
+## Run the pilot
+
+From the repository root, with development dependencies, `survival`, `km.ci`, and optionally `ps` installed:
+
+```sh
+Rscript validation/reference-study/run-pilot.R <new-output-directory>
+```
+
+The pilot uses 20 replications for each combination of n = 50 or 500, censoring = 0 or 0.6, shape = 0.5 or 2, and nominal level 0.95 or 0.99. It records wall time, available process peak memory and R heap peak, shard size, outcomes and paired comparisons; it repeats the same run to validate resume. This is a runtime and integration pilot, not evidence for ranking methods or choosing the final design. The full campaign requires separate approval.
