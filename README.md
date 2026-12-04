@@ -10,4 +10,4 @@ From the repository root in R, use `devtools::load_all()` to load the local pack
 
 ## License status
 
-The group has not selected a license. [OIsurv 0.2](https://raw.githubusercontent.com/cran/OIsurv/master/DESCRIPTION) declares `GPL (>= 2)`. If the project incorporates OIsurv code, a compatible GPL license and applicable attribution and distribution obligations should be agreed before reuse. No OIsurv code is included in this foundation.
+The group has not selected a license. [OIsurv 0.2](https://raw.githubusercontent.com/cran/OIsurv/master/DESCRIPTION) declares `GPL (>= 2)`. A possible choice is GPL-3, which is compatible with OIsurv's stated terms; the group must confirm the license and applicable attribution and distribution obligations before reuse. No OIsurv code is included in this foundation.
