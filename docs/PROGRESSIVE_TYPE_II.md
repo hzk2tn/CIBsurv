@@ -47,9 +47,9 @@ Each entry in the withdrawal vector specifies the number of surviving subjects r
 
 ### Why does the withdrawal schedule matter?
 
-Let $F(t)$ denote the underlying cumulative lifetime distribution, and let $X_i$ denote the time of the $i$th observed failure.
+Let $`F(t)`$ denote the underlying cumulative lifetime distribution, and let $`X_i`$ denote the time of the $`i`$th observed failure.
 
-The quantity $F(X_i)$ represents the population lifetime percentile reached by that failure. For example, if $F(X_i)=0.40$, approximately 40% of the underlying population would fail before that time.
+The quantity $`F(X_i)`$ represents the population lifetime percentile reached by that failure. For example, if $`F(X_i)=0.40`$, approximately 40% of the underlying population would fail before that time.
 
 The expected failure percentiles under our two experimental designs are:
 
@@ -183,27 +183,27 @@ The current implementation supports the specification, simulation, and statistic
 
 ## 5. Statistical foundations
 
-Suppose $n$ subjects have independent and identically distributed lifetimes with continuous cumulative distribution function $F$. Let $X_1,\ldots,X_m$ denote the observed failure times, and let $k_i$ denote the number of subjects at risk immediately before failure $i$.
+Suppose $`n`$ subjects have independent and identically distributed lifetimes with continuous cumulative distribution function $`F`$. Let $`X_1,\ldots,X_m`$ denote the observed failure times, and let $`k_i`$ denote the number of subjects at risk immediately before failure $`i`$.
 
 Under a fixed progressive Type II censoring plan, the transformed failure ranks satisfy
 
-$$
+```math
 -\log\left(1-F(X_i)\right)
 =
 \sum_{j=1}^{i}\frac{E_j}{k_j},
-$$
+```
 
-where $E_1,\ldots,E_m$ are independent unit-rate exponential random variables.
+where $`E_1,\ldots,E_m`$ are independent unit-rate exponential random variables.
 
-This representation makes it possible to calculate the distribution of the failure ranks without specifying $F$.
+This representation makes it possible to calculate the distribution of the failure ranks without specifying $`F`$.
 
 It also gives their expected values:
 
-$$
+```math
 \mathbb{E}[F(X_i)]
 =
 1-\prod_{j=1}^{i}\frac{k_j}{k_j+1}.
-$$
+```
 
 This expression produces the expected lifetime percentiles presented in Section 1.
 
@@ -225,7 +225,7 @@ Marginal and joint probabilities are floating-point evaluations of an exact fini
 
 Transition matrices are checked for gross numerical instability, but these checks do not establish rigorous numerical error bounds.
 
-The current implementation supports plans containing up to 10,000 subjects and 32 observed failures. Non-endpoint quantile probabilities closer than $10^{-10}$ to zero or one are unsupported. Extreme parameter combinations may also exceed the supported numerical range.
+The current implementation supports plans containing up to 10,000 subjects and 32 observed failures. Non-endpoint quantile probabilities closer than $`10^{-10}`$ to zero or one are unsupported. Extreme parameter combinations may also exceed the supported numerical range.
 
 ## References
 
