@@ -1,0 +1,38 @@
+name: Reference study tests
+
+on:
+  push:
+    branches: [main]
+    paths: ['validation/reference-study/**', 'R/**', 'DESCRIPTION', '.github/workflows/reference-study.yaml']
+  pull_request:
+    paths: ['validation/reference-study/**', 'R/**', 'DESCRIPTION', '.github/workflows/reference-study.yaml']
+
+permissions:
+  contents: read
+
+jobs:
+  reference-tests:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - uses: actions/checkout@v6
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: release
+          use-public-rspm: true
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: |
+            any::devtools
+            any::ggplot2
+            any::km.ci
+          needs: check
+      - name: Test reference adapters and shards
+        run: Rscript validation/reference-study/test-study.R
+      - name: Test pilot aggregation and figures
+        run: Rscript validation/reference-study/test-analysis.R
