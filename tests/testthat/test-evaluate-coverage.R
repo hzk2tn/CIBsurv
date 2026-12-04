@@ -156,6 +156,12 @@ test_that("replication streams pair datasets across methods, order and shards", 
   set.seed(99); before <- .Random.seed
   evaluate_coverage(scenario, a, times = 1, repetitions = 1, seed = 890)
   expect_identical(.Random.seed, before)
+  old <- RNGkind(); on.exit(do.call(RNGkind, as.list(old)), add = TRUE)
+  suppressWarnings(RNGkind(normal.kind = "Box-Muller", sample.kind = "Rounding"))
+  seen <- list()
+  expect_silent(suppressWarnings(evaluate_coverage(scenario, capture, times = 1,
+    repetitions = 1, replication_ids = 5, seed = 890)))
+  expect_identical(seen[[1]], observed_a[[5]])
 })
 
 test_that("derived truth is checked against any custom truth", {

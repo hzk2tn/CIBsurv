@@ -126,7 +126,7 @@ evaluate_coverage <- function(scenario, inference, truth = NULL, times, repetiti
     else if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE))
       rm(".Random.seed", envir = .GlobalEnv)
   }, add = TRUE)
-  RNGkind("L'Ecuyer-CMRG")
+  RNGkind("L'Ecuyer-CMRG", normal.kind = "Inversion", sample.kind = "Rejection")
   set.seed(seed)
   stream <- get(".Random.seed", envir = .GlobalEnv)
   streams <- vector("list", repetitions)
@@ -187,7 +187,8 @@ evaluate_coverage <- function(scenario, inference, truth = NULL, times, repetiti
   if (!is.null(band_domain)) rows[[length(rows) + 1L]] <- .coverage_summary("band", NA_real_, band_hit, band_width, ok, mc_confidence)
   fail_ci <- .coverage_wilson(sum(!ok), repetitions, mc_confidence)
   list(summary = do.call(rbind, rows),
-       rng = list(master_seed = seed, scheme = "L'Ecuyer-CMRG", mc_confidence = mc_confidence,
+       rng = list(master_seed = seed, scheme = "L'Ecuyer-CMRG", normal_kind = "Inversion",
+                  sample_kind = "Rejection", mc_confidence = mc_confidence,
                   nominal_confidence = nominal),
        failures = list(count = sum(!ok), total = repetitions, rate = mean(!ok),
                        mcse = sqrt(mean(!ok) * mean(ok) / repetitions),
