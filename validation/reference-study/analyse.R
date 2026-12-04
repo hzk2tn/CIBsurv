@@ -94,7 +94,8 @@ write.csv(failure_table, file.path(args[2], "failure-reasons.csv"), row.names = 
 root <- normalizePath(args[1], winslash = "/", mustWork = TRUE)
 index$path <- substring(vapply(index$path, normalizePath, character(1), winslash = "/", mustWork = TRUE), nchar(root) + 2L)
 write.csv(index, file.path(args[2], "shard-index.csv"), row.names = FALSE, na = "")
-capture.output(sessionInfo(), file = file.path(args[2], "analysis-session.txt"))
+writeLines(sub("[[:space:]]+$", "", capture.output(sessionInfo())),
+           con = file.path(args[2], "analysis-session.txt"))
 library(ggplot2)
 method_labels <- c("km-log" = "KM log (pointwise)", "km-loglog" = "KM log-log (pointwise)",
                    "kmci-loghall" = "Log Hall–Wellner band", "kmci-logep" = "Log equal-precision band")
@@ -103,26 +104,28 @@ method_colours <- c("km-log" = "#D55E00", "km-loglog" = "#0072B2",
 focus_censor <- if (pilot) .6 else .4
 pdat <- subset(summary, conf_level == .95 & censoring == focus_censor & metric == "pointwise" & time == 1)
 pdat$n <- factor(pdat$n); pdat$shape <- factor(pdat$shape)
+pointwise_floor <- max(0, floor(min(pdat$conditional_lower, na.rm = TRUE) * 20) / 20)
 p <- ggplot(pdat, aes(n, conditional, colour = method, group = method)) +
   geom_hline(yintercept = .95, linetype = 2, colour = "grey40") +
   geom_errorbar(aes(ymin = conditional_lower, ymax = conditional_upper), width = .12,
                 position = position_dodge(width = .35)) +
   geom_point(position = position_dodge(width = .35)) +
-  facet_wrap(~shape, labeller = label_both) + coord_cartesian(ylim = c(0, 1)) +
+  facet_wrap(~shape, labeller = label_both) + coord_cartesian(ylim = c(pointwise_floor, 1)) +
   scale_colour_manual(values = method_colours, labels = method_labels) +
-  labs(title = "Pointwise coverage at time 1", subtitle = sprintf("95%% nominal; %g%% expected censoring; Wilson intervals; conditional on success", 100 * focus_censor),
+  labs(title = "Pointwise coverage at time 1", subtitle = sprintf("95%% nominal; %g%% expected censoring; Wilson intervals; conditional on success; y-axis starts at %.2f", 100 * focus_censor, pointwise_floor),
        x = "Sample size", y = "Empirical coverage", colour = "Reference method") + theme_minimal(base_size = 11)
 ggsave(file.path(args[2], "pointwise-coverage.png"), p, width = 10, height = 5, dpi = 180)
 
 bdat <- subset(summary, conf_level == .95 & censoring == focus_censor & metric == "band")
 bdat$n <- factor(bdat$n); bdat$shape <- factor(bdat$shape)
+band_floor <- max(0, floor(min(bdat$conditional_lower, na.rm = TRUE) * 20) / 20)
 p <- ggplot(bdat, aes(n, conditional, colour = method, group = method)) +
   geom_hline(yintercept = .95, linetype = 2, colour = "grey40") +
   geom_errorbar(aes(ymin = conditional_lower, ymax = conditional_upper), width = .12,
                 position = position_dodge(width = .3)) + geom_point(position = position_dodge(width = .3)) +
-  facet_wrap(~shape, labeller = label_both) + coord_cartesian(ylim = c(0, 1)) +
+  facet_wrap(~shape, labeller = label_both) + coord_cartesian(ylim = c(band_floor, 1)) +
   scale_colour_manual(values = method_colours, labels = method_labels) +
-  labs(title = "Continuous-domain band coverage", subtitle = sprintf("95%% nominal; domain [0.5, 1.5]; %g%% expected censoring; conditional on success", 100 * focus_censor),
+  labs(title = "Continuous-domain band coverage", subtitle = sprintf("95%% nominal; domain [0.5, 1.5]; %g%% expected censoring; conditional on success; y-axis starts at %.2f", 100 * focus_censor, band_floor),
        x = "Sample size", y = "Empirical coverage", colour = "Reference method") + theme_minimal(base_size = 11)
 ggsave(file.path(args[2], "band-coverage.png"), p, width = 10, height = 5, dpi = 180)
 

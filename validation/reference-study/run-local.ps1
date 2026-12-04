@@ -45,6 +45,7 @@ public static class StudyJob {
 $job = [StudyJob]::Create([uint64]$MemoryBytes)
 $mode = if ($Pilot) { 'pilot' } else { 'full' }
 $expectedShards = if ($Pilot) { 64 } else { 4608 }
+$runId = (Get-Date -Format 'yyyyMMdd-HHmmss-fff') + '-' + $PID
 $children = @()
 $watch = [Diagnostics.Stopwatch]::StartNew()
 try {
@@ -54,8 +55,8 @@ try {
   for ($i = 1; $i -le $Workers; $i++) {
     $dir = Join-Path $root ("worker-{0}" -f $i)
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
-    $stdout = Join-Path $root ("worker-{0}.out.log" -f $i)
-    $stderr = Join-Path $root ("worker-{0}.err.log" -f $i)
+    $stdout = Join-Path $root ("worker-{0}.{1}.out.log" -f $i, $runId)
+    $stderr = Join-Path $root ("worker-{0}.{1}.err.log" -f $i, $runId)
     $workerArgs = @('--vanilla', ('"' + $workerScript + '"'), ('"' + $dir + '"'), "$i", "$Workers", $mode)
     $p = Start-Process -FilePath $rscript -ArgumentList $workerArgs -WorkingDirectory $repo -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
     $children += $p

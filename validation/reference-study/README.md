@@ -2,6 +2,8 @@
 
 This is study infrastructure, not a replacement for the group's inference functions. `study.R` uses `evaluate_coverage()`; `run-pilot.R` is a bounded demonstration, and the full reference study has been authorized separately.
 
+The completed study, limitations, and links to figures and compact result tables are in [RESULTS.md](RESULTS.md). Raw replication shards are retained separately and are identified by the included SHA-256 manifest.
+
 ## Prespecified design
 
 Use Weibull event times with scale 2 and shapes 0.5, 1, and 2; independent exponential censoring with expected proportions 0, 0.2, 0.4, and 0.6; sample sizes 50, 100, 250, and 500; and nominal levels 0.90, 0.95, and 0.99. The target is 2,000 replications per combination: 48 data-generating scenarios, 144 scenario/level combinations, and up to 1,152,000 method evaluations for four methods.

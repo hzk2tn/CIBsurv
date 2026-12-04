@@ -1,0 +1,169 @@
+"n","censoring","shape","conf_level","method","message","count"
+50,0,0.5,0.9,"kmci-loghall","inference error: subscript out of bounds",6
+50,0,0.5,0.9,"kmci-logep","inference error: subscript out of bounds",6
+50,0.2,0.5,0.9,"kmci-loghall","inference error: subscript out of bounds",9
+50,0.2,0.5,0.9,"kmci-logep","inference error: subscript out of bounds",9
+50,0.4,0.5,0.9,"kmci-loghall","inference error: subscript out of bounds",17
+50,0.4,0.5,0.9,"kmci-loghall","unsupported evaluation: reference band does not support the requested domain",2
+50,0.4,0.5,0.9,"kmci-logep","inference error: subscript out of bounds",17
+50,0.4,0.5,0.9,"kmci-logep","unsupported evaluation: reference band does not support the requested domain",2
+100,0.4,0.5,0.9,"kmci-loghall","inference error: subscript out of bounds",1
+100,0.4,0.5,0.9,"kmci-logep","inference error: subscript out of bounds",1
+50,0.6,0.5,0.9,"km-log","unsupported evaluation: requested time exceeds observed follow-up",91
+50,0.6,0.5,0.9,"km-loglog","unsupported evaluation: requested time exceeds observed follow-up",91
+50,0.6,0.5,0.9,"kmci-loghall","inference error: subscript out of bounds",105
+50,0.6,0.5,0.9,"kmci-loghall","unsupported evaluation: reference band does not support the requested domain",79
+50,0.6,0.5,0.9,"kmci-loghall","unsupported evaluation: requested time exceeds observed follow-up",91
+50,0.6,0.5,0.9,"kmci-logep","inference error: subscript out of bounds",105
+50,0.6,0.5,0.9,"kmci-logep","unsupported evaluation: reference band does not support the requested domain",79
+50,0.6,0.5,0.9,"kmci-logep","unsupported evaluation: requested time exceeds observed follow-up",91
+100,0.6,0.5,0.9,"km-log","unsupported evaluation: requested time exceeds observed follow-up",8
+100,0.6,0.5,0.9,"km-loglog","unsupported evaluation: requested time exceeds observed follow-up",8
+100,0.6,0.5,0.9,"kmci-loghall","inference error: subscript out of bounds",23
+100,0.6,0.5,0.9,"kmci-loghall","unsupported evaluation: reference band does not support the requested domain",4
+100,0.6,0.5,0.9,"kmci-loghall","unsupported evaluation: requested time exceeds observed follow-up",8
+100,0.6,0.5,0.9,"kmci-logep","inference error: subscript out of bounds",23
+100,0.6,0.5,0.9,"kmci-logep","unsupported evaluation: reference band does not support the requested domain",4
+100,0.6,0.5,0.9,"kmci-logep","unsupported evaluation: requested time exceeds observed follow-up",8
+250,0.6,0.5,0.9,"kmci-loghall","inference error: subscript out of bounds",1
+250,0.6,0.5,0.9,"kmci-logep","inference error: subscript out of bounds",1
+50,0.6,1,0.9,"km-log","unsupported evaluation: requested time exceeds observed follow-up",1
+50,0.6,1,0.9,"km-loglog","unsupported evaluation: requested time exceeds observed follow-up",1
+50,0.6,1,0.9,"kmci-loghall","unsupported evaluation: reference band does not support the requested domain",2
+50,0.6,1,0.9,"kmci-loghall","unsupported evaluation: requested time exceeds observed follow-up",1
+50,0.6,1,0.9,"kmci-logep","inference error: argument is of length zero",1
+50,0.6,1,0.9,"kmci-logep","unsupported evaluation: reference band does not support the requested domain",2
+50,0.6,1,0.9,"kmci-logep","unsupported evaluation: requested time exceeds observed follow-up",1
+50,0,2,0.9,"kmci-loghall","inference error: result would be too long a vector",76
+50,0,2,0.9,"kmci-logep","inference error: missing value where TRUE/FALSE needed",76
+100,0,2,0.9,"kmci-loghall","inference error: result would be too long a vector",3
+100,0,2,0.9,"kmci-logep","inference error: missing value where TRUE/FALSE needed",3
+50,0.2,2,0.9,"kmci-loghall","inference error: result would be too long a vector",3
+50,0.2,2,0.9,"kmci-logep","inference error: argument is of length zero",97
+50,0.2,2,0.9,"kmci-logep","inference error: missing value where TRUE/FALSE needed",3
+100,0.2,2,0.9,"kmci-logep","inference error: argument is of length zero",6
+50,0.4,2,0.9,"kmci-logep","inference error: argument is of length zero",134
+100,0.4,2,0.9,"kmci-logep","inference error: argument is of length zero",10
+50,0.6,2,0.9,"kmci-logep","inference error: argument is of length zero",138
+100,0.6,2,0.9,"kmci-logep","inference error: argument is of length zero",11
+50,0,0.5,0.95,"kmci-loghall","inference error: subscript out of bounds",6
+50,0,0.5,0.95,"kmci-logep","inference error: subscript out of bounds",6
+50,0.2,0.5,0.95,"kmci-loghall","inference error: subscript out of bounds",9
+50,0.2,0.5,0.95,"kmci-logep","inference error: subscript out of bounds",9
+50,0.4,0.5,0.95,"kmci-loghall","inference error: subscript out of bounds",17
+50,0.4,0.5,0.95,"kmci-loghall","unsupported evaluation: reference band does not support the requested domain",2
+50,0.4,0.5,0.95,"kmci-logep","inference error: subscript out of bounds",17
+50,0.4,0.5,0.95,"kmci-logep","unsupported evaluation: reference band does not support the requested domain",2
+100,0.4,0.5,0.95,"kmci-loghall","inference error: subscript out of bounds",1
+100,0.4,0.5,0.95,"kmci-logep","inference error: subscript out of bounds",1
+50,0.6,0.5,0.95,"km-log","unsupported evaluation: requested time exceeds observed follow-up",91
+50,0.6,0.5,0.95,"km-loglog","unsupported evaluation: requested time exceeds observed follow-up",91
+50,0.6,0.5,0.95,"kmci-loghall","inference error: subscript out of bounds",105
+50,0.6,0.5,0.95,"kmci-loghall","unsupported evaluation: reference band does not support the requested domain",79
+50,0.6,0.5,0.95,"kmci-loghall","unsupported evaluation: requested time exceeds observed follow-up",91
+50,0.6,0.5,0.95,"kmci-logep","inference error: subscript out of bounds",105
+50,0.6,0.5,0.95,"kmci-logep","unsupported evaluation: reference band does not support the requested domain",79
+50,0.6,0.5,0.95,"kmci-logep","unsupported evaluation: requested time exceeds observed follow-up",91
+100,0.6,0.5,0.95,"km-log","unsupported evaluation: requested time exceeds observed follow-up",8
+100,0.6,0.5,0.95,"km-loglog","unsupported evaluation: requested time exceeds observed follow-up",8
+100,0.6,0.5,0.95,"kmci-loghall","inference error: subscript out of bounds",23
+100,0.6,0.5,0.95,"kmci-loghall","unsupported evaluation: reference band does not support the requested domain",4
+100,0.6,0.5,0.95,"kmci-loghall","unsupported evaluation: requested time exceeds observed follow-up",8
+100,0.6,0.5,0.95,"kmci-logep","inference error: subscript out of bounds",23
+100,0.6,0.5,0.95,"kmci-logep","unsupported evaluation: reference band does not support the requested domain",4
+100,0.6,0.5,0.95,"kmci-logep","unsupported evaluation: requested time exceeds observed follow-up",8
+250,0.6,0.5,0.95,"kmci-loghall","inference error: subscript out of bounds",1
+250,0.6,0.5,0.95,"kmci-logep","inference error: subscript out of bounds",1
+50,0.6,1,0.95,"km-log","unsupported evaluation: requested time exceeds observed follow-up",1
+50,0.6,1,0.95,"km-loglog","unsupported evaluation: requested time exceeds observed follow-up",1
+50,0.6,1,0.95,"kmci-loghall","unsupported evaluation: reference band does not support the requested domain",2
+50,0.6,1,0.95,"kmci-loghall","unsupported evaluation: requested time exceeds observed follow-up",1
+50,0.6,1,0.95,"kmci-logep","inference error: argument is of length zero",1
+50,0.6,1,0.95,"kmci-logep","unsupported evaluation: reference band does not support the requested domain",2
+50,0.6,1,0.95,"kmci-logep","unsupported evaluation: requested time exceeds observed follow-up",1
+50,0,2,0.95,"kmci-loghall","inference error: result would be too long a vector",76
+50,0,2,0.95,"kmci-logep","inference error: missing value where TRUE/FALSE needed",76
+100,0,2,0.95,"kmci-loghall","inference error: result would be too long a vector",3
+100,0,2,0.95,"kmci-logep","inference error: missing value where TRUE/FALSE needed",3
+50,0.2,2,0.95,"kmci-loghall","inference error: result would be too long a vector",3
+50,0.2,2,0.95,"kmci-logep","inference error: argument is of length zero",97
+50,0.2,2,0.95,"kmci-logep","inference error: missing value where TRUE/FALSE needed",3
+100,0.2,2,0.95,"kmci-logep","inference error: argument is of length zero",6
+50,0.4,2,0.95,"kmci-logep","inference error: argument is of length zero",134
+100,0.4,2,0.95,"kmci-logep","inference error: argument is of length zero",10
+50,0.6,2,0.95,"kmci-logep","inference error: argument is of length zero",138
+100,0.6,2,0.95,"kmci-logep","inference error: argument is of length zero",11
+50,0,0.5,0.99,"kmci-loghall","inference error: subscript out of bounds",6
+50,0,0.5,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+100,0,0.5,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+250,0,0.5,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+500,0,0.5,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+50,0.2,0.5,0.99,"kmci-loghall","inference error: subscript out of bounds",9
+50,0.2,0.5,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+100,0.2,0.5,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+250,0.2,0.5,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+500,0.2,0.5,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+50,0.4,0.5,0.99,"kmci-loghall","inference error: subscript out of bounds",17
+50,0.4,0.5,0.99,"kmci-loghall","unsupported evaluation: reference band does not support the requested domain",2
+50,0.4,0.5,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+100,0.4,0.5,0.99,"kmci-loghall","inference error: subscript out of bounds",1
+100,0.4,0.5,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+250,0.4,0.5,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+500,0.4,0.5,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+50,0.6,0.5,0.99,"km-log","unsupported evaluation: requested time exceeds observed follow-up",91
+50,0.6,0.5,0.99,"km-loglog","unsupported evaluation: requested time exceeds observed follow-up",91
+50,0.6,0.5,0.99,"kmci-loghall","inference error: subscript out of bounds",105
+50,0.6,0.5,0.99,"kmci-loghall","unsupported evaluation: reference band does not support the requested domain",79
+50,0.6,0.5,0.99,"kmci-loghall","unsupported evaluation: requested time exceeds observed follow-up",91
+50,0.6,0.5,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",1909
+50,0.6,0.5,0.99,"kmci-logep","unsupported evaluation: requested time exceeds observed follow-up",91
+100,0.6,0.5,0.99,"km-log","unsupported evaluation: requested time exceeds observed follow-up",8
+100,0.6,0.5,0.99,"km-loglog","unsupported evaluation: requested time exceeds observed follow-up",8
+100,0.6,0.5,0.99,"kmci-loghall","inference error: subscript out of bounds",23
+100,0.6,0.5,0.99,"kmci-loghall","unsupported evaluation: reference band does not support the requested domain",4
+100,0.6,0.5,0.99,"kmci-loghall","unsupported evaluation: requested time exceeds observed follow-up",8
+100,0.6,0.5,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",1992
+100,0.6,0.5,0.99,"kmci-logep","unsupported evaluation: requested time exceeds observed follow-up",8
+250,0.6,0.5,0.99,"kmci-loghall","inference error: subscript out of bounds",1
+250,0.6,0.5,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+500,0.6,0.5,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+50,0,1,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+100,0,1,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+250,0,1,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+500,0,1,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+50,0.2,1,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+100,0.2,1,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+250,0.2,1,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+500,0.2,1,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+50,0.4,1,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+100,0.4,1,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+250,0.4,1,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+500,0.4,1,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+50,0.6,1,0.99,"km-log","unsupported evaluation: requested time exceeds observed follow-up",1
+50,0.6,1,0.99,"km-loglog","unsupported evaluation: requested time exceeds observed follow-up",1
+50,0.6,1,0.99,"kmci-loghall","unsupported evaluation: reference band does not support the requested domain",2
+50,0.6,1,0.99,"kmci-loghall","unsupported evaluation: requested time exceeds observed follow-up",1
+50,0.6,1,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",1999
+50,0.6,1,0.99,"kmci-logep","unsupported evaluation: requested time exceeds observed follow-up",1
+100,0.6,1,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+250,0.6,1,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+500,0.6,1,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+50,0,2,0.99,"kmci-loghall","inference error: result would be too long a vector",76
+50,0,2,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+100,0,2,0.99,"kmci-loghall","inference error: result would be too long a vector",3
+100,0,2,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+250,0,2,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+500,0,2,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+50,0.2,2,0.99,"kmci-loghall","inference error: result would be too long a vector",3
+50,0.2,2,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+100,0.2,2,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+250,0.2,2,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+500,0.2,2,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+50,0.4,2,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+100,0.4,2,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+250,0.4,2,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+500,0.4,2,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+50,0.6,2,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+100,0.6,2,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+250,0.6,2,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
+500,0.6,2,0.99,"kmci-logep","unsupported evaluation: km.ci 0.5-6 lacks critical.value.nair.99",2000
