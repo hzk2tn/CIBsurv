@@ -17,6 +17,19 @@ test_that("reference adapters return documented finite steps", {
       expect_true(all(is.finite(result$band$upper)))
       idx <- findInterval(c(.5, 1, 1.5), result$band$breaks)
       expect_equal(result$lower, result$band$lower[idx])
+      fit <- survival::survfit(survival::Surv(time, status) ~ 1, data = observed,
+                               conf.int = .95, conf.type = "log-log")
+      raw <- km.ci::km.ci(fit, conf.level = .95, tl = .5, tu = 1.5,
+                          method = if (method == "kmci-loghall") "loghall" else "logep")
+      raw_idx <- findInterval(result$band$breaks, raw$time)
+      expect_equal(result$band$lower, raw$lower[raw_idx])
+      expect_equal(result$band$upper, raw$upper[raw_idx])
+    } else {
+      fit <- survival::survfit(survival::Surv(time, status) ~ 1, data = observed,
+        conf.int = .95, conf.type = if (method == "km-log") "log" else "log-log")
+      raw <- summary(fit, times = c(.5, 1, 1.5), extend = FALSE)
+      expect_equal(result$lower, raw$lower)
+      expect_equal(result$upper, raw$upper)
     }
   }
   settings$conf_level <- .99
