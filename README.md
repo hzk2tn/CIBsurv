@@ -1,13 +1,61 @@
 # CIBsurv
 
-CIBsurv is a collaborative R package project for confidence intervals and simultaneous confidence bands in survival analysis. The package is in early development and currently contains infrastructure only; statistical functions are being developed by their owners. It is not yet release-ready. The nine authors currently listed reflect the confirmed collaborator roster; any additional authors can be added when confirmed.
+**Confidence Intervals and Bands for Survival Analysis**
 
-## Installation and development
+CIBsurv is an open-source R package for constructing, visualizing, and evaluating confidence intervals and simultaneous confidence bands for survival functions.
 
-After the foundation is merged, install from GitHub with `remotes::install_github("hzk2tn/CIBsurv")` (install `remotes` first), then run `library(CIBsurv)`. Until then, a contributor can clone the foundation branch as described in [CONTRIBUTING.md](CONTRIBUTING.md).
+An ordinary 95% confidence interval describes uncertainty in an estimated survival probability at a particular time. Simultaneous confidence intervals and bands extend this idea by accounting for uncertainty across multiple time points or an entire time interval.
 
-From the repository root in R, use `devtools::load_all()` to load the local package, `devtools::test()` to run tests, and `devtools::check(document = FALSE, args = "--no-manual")` to run package checks. See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and [docs/API.md](docs/API.md) for proposed interfaces.
+CIBsurv brings these methods together in a single package designed to complement R's existing `survival` package.
+
+## Features
+
+The package is being developed around four areas:
+
+| Area | Methods and functionality |
+|---|---|
+| Confidence intervals | Pointwise and simultaneous intervals, bootstrap and jackknife methods, and comparisons between survival curves |
+| Confidence bands | Hall–Wellner, equal precision, and bootstrap confidence bands |
+| Visualization and diagnostics | Survival curve plots, comparisons of inference methods, and residual diagnostics |
+| Simulation | Survival data generation and empirical evaluation of coverage, precision, and statistical performance |
+
+## Installation
+
+Install the development version directly from GitHub:
+
+```r
+install.packages("remotes")
+remotes::install_github("hzk2tn/CIBsurv")
+```
+
+Load the package:
+
+```r
+library(CIBsurv)
+```
+
+**Development status:** CIBsurv is under active development. Statistical methods and examples will become available as their implementations are completed.
+
+## Contributing
+
+CIBsurv is a collaborative academic project developed for STAT 5430 at the University of Virginia.
+
+- [GitHub Issues](https://github.com/hzk2tn/CIBsurv/issues) — Planned functions, assignments, and development progress.
+- [Contribution Guide](https://github.com/hzk2tn/CIBsurv/blob/main/CONTRIBUTING.md) — How to develop, test, document, and submit code.
+- [API Guide](https://github.com/hzk2tn/CIBsurv/blob/main/docs/API.md) — Conventions for making our functions work together.
+
+## Authors
+
+- Jameson (Max) Clements
+- Isabel Lloyd
+- Zoe Borja
+- Brenna Peterman
+- Jill Eberhart
+- Kami Meier
+- Siwen Liao
+- Wesley Booth
+- George Li
 
 ## License
 
-CIBsurv is licensed under GPL-3. [OIsurv 0.2](https://raw.githubusercontent.com/cran/OIsurv/master/DESCRIPTION) declares `GPL (>= 2)`, which permits GPL-3. No OIsurv code is included in this foundation; any future reuse must preserve applicable notices and meet its license obligations.
+CIBsurv is free and open-source software distributed under the GNU General Public License, version 3 (GPL-3).
