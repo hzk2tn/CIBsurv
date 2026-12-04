@@ -2,7 +2,7 @@
 
 **Confidence Intervals and Bands for Survival Analysis**
 
-CIBsurv is an open-source R package for constructing, visualizing, and evaluating confidence intervals and simultaneous confidence bands for survival functions.
+CIBsurv is an open-source R package for constructing, visualizing, and evaluating confidence intervals and simultaneous confidence bands for survival functions. It also provides tools for simulating survival data, assessing empirical coverage and precision, and studying planned lifetime experiments.
 
 An ordinary 95% confidence interval describes uncertainty in an estimated survival probability at a particular time. Simultaneous confidence intervals and bands extend this idea by accounting for uncertainty across multiple time points or an entire time interval.
 
@@ -17,7 +17,7 @@ The package is being developed around four areas:
 | Confidence intervals | Pointwise and simultaneous intervals, bootstrap and jackknife methods, and comparisons between survival curves |
 | Confidence bands | Hall–Wellner, equal precision, and bootstrap confidence bands |
 | Visualization and diagnostics | Survival curve plots, comparisons of inference methods, and residual diagnostics |
-| Simulation | Survival data generation and empirical evaluation of coverage, precision, and statistical performance |
+| Simulation and experimental design | Survival data generation, empirical coverage evaluation, and progressive Type II censoring |
 
 ## Installation
 
