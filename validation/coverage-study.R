@@ -2,9 +2,10 @@
 # This reference adapter is for validation, not a package inference method.
 devtools::load_all(quiet = TRUE)
 adapter <- function(observed, times, settings) {
+  if (any(times > max(observed$time))) return(list(unsupported = "beyond observed follow-up"))
   fit <- survival::survfit(survival::Surv(time, status) ~ 1,
                            data = observed, conf.type = "log-log")
-  s <- summary(fit, times = times, extend = TRUE)
+  s <- summary(fit, times = times, extend = FALSE)
   list(lower = s$lower, upper = s$upper)
 }
 result <- evaluate_coverage(

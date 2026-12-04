@@ -115,9 +115,10 @@ test_that("bad configuration and invalid truth are rejected", {
 
 test_that("a survival::survfit adapter works end to end", {
   adapter <- function(observed, times, settings) {
+    if (any(times > max(observed$time))) return(list(unsupported = "beyond observed follow-up"))
     fit <- survival::survfit(survival::Surv(time, status) ~ 1, data = observed,
                              conf.type = "log-log")
-    s <- summary(fit, times = times, extend = TRUE)
+    s <- summary(fit, times = times, extend = FALSE)
     list(lower = s$lower, upper = s$upper)
   }
   x <- evaluate_coverage(list(n = 150, scale = 2, censoring = .2), adapter,
@@ -126,4 +127,59 @@ test_that("a survival::survfit adapter works end to end", {
   expect_equal(nrow(x$summary), 4)
   expect_true(all(x$summary$conditional >= 0 & x$summary$conditional <= 1))
   expect_true(all(x$summary$mean_width[1:3] > 0))
+})
+
+test_that("replication streams pair datasets across methods, order and shards", {
+  observed_a <- observed_b <- vector("list", 5)
+  ia <- ib <- 0L
+  a <- function(observed, times, settings) {
+    ia <<- ia + 1L; observed_a[[ia]] <<- observed
+    runif(2); list(lower = 0, upper = 1)
+  }
+  b <- function(observed, times, settings) {
+    ib <<- ib + 1L; observed_b[[ib]] <<- observed
+    runif(1000); list(lower = 0, upper = 1)
+  }
+  x <- evaluate_coverage(scenario, a, times = 1, repetitions = 5, seed = 890)
+  y <- evaluate_coverage(scenario, b, times = 1, repetitions = 5, seed = 890)
+  expect_identical(observed_a, observed_b)
+  expect_identical(x$replications$simulation_stream, y$replications$simulation_stream)
+  seen <- list()
+  capture <- function(observed, times, settings) {
+    seen[[length(seen) + 1L]] <<- observed
+    runif(15); list(lower = 0, upper = 1)
+  }
+  z <- evaluate_coverage(scenario, capture, times = 1, repetitions = 3,
+                         replication_ids = c(5, 1, 3), seed = 890)
+  expect_identical(seen, observed_a[c(5, 1, 3)])
+  expect_equal(z$replications$id, c(5, 1, 3))
+  set.seed(99); before <- .Random.seed
+  evaluate_coverage(scenario, a, times = 1, repetitions = 1, seed = 890)
+  expect_identical(.Random.seed, before)
+})
+
+test_that("derived truth is checked against any custom truth", {
+  f <- function(observed, times, settings) list(lower = rep(0, length(times)), upper = rep(1, length(times)))
+  auto <- evaluate_coverage(scenario, f, times = c(1, 2), repetitions = 2, seed = 5)
+  explicit <- evaluate_coverage(scenario, f, truth = truth, times = c(1, 2), repetitions = 2, seed = 5)
+  expect_equal(auto$summary, explicit$summary)
+  expect_error(evaluate_coverage(scenario, f, truth = function(t) exp(-t), times = 1, repetitions = 1), "disagrees")
+})
+
+test_that("warnings and unsupported follow-up are retained and classified", {
+  f <- function(observed, times, settings) {
+    warning("numerically unstable")
+    if (max(times) > max(observed$time)) return(list(unsupported = "beyond observed follow-up"))
+    list(lower = 0, upper = 1)
+  }
+  a <- evaluate_coverage(scenario, f, times = 0, repetitions = 2, seed = 7,
+                         settings = list(conf_level = .9), mc_confidence = .99)
+  expect_equal(a$replications$status, c("warning", "warning"))
+  expect_match(a$replications$warnings[[1]], "numerically unstable")
+  expect_equal(a$rng$nominal_confidence, .9)
+  expect_equal(a$rng$mc_confidence, .99)
+  b <- evaluate_coverage(scenario, f, times = 1e6, repetitions = 1, seed = 7)
+  expect_equal(b$replications$status, "unsupported")
+  expect_match(b$replications$message, "follow-up")
+  expect_equal(b$failures$count, 1)
 })

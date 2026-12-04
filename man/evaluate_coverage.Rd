@@ -7,13 +7,14 @@
 evaluate_coverage(
   scenario,
   inference,
-  truth,
+  truth = NULL,
   times,
   repetitions = 100,
   settings = list(),
   band_domain = NULL,
   seed = NULL,
-  confidence = 0.95
+  mc_confidence = 0.95,
+  replication_ids = NULL
 )
 }
 \arguments{
@@ -26,11 +27,14 @@ When \code{band_domain} is supplied, it must also return \code{band}, a list wit
 domain's left endpoint and increase strictly. Each bound applies from its
 breakpoint up to but excluding the next; the final bound includes the
 domain's right endpoint. A last breakpoint at that endpoint describes a
-separate singleton value there.}
+separate singleton value there. To report an unsupported evaluation, return
+\code{list(unsupported = "reason")}; it is tracked separately from errors.}
 
-\item{truth}{Vectorized function giving the continuous, nonincreasing true
-survival probability at nonnegative times. The caller is responsible for
-continuity and monotonicity over the entire domain.}
+\item{truth}{Optional vectorized function giving the true survival function.
+By default it is derived from \code{scenario}. A supplied function is checked
+against the scenario truth at all evaluation times and band boundaries;
+disagreement stops the evaluation. Its global agreement remains the
+caller's responsibility.}
 
 \item{times}{Strictly increasing finite nonnegative times for pointwise and
 finite-time joint coverage.}
@@ -43,16 +47,25 @@ the inference callback; do not put simulation truth or latent data here.}
 \item{band_domain}{Optional finite nonnegative vector \code{c(left, right)} with
 \code{left < right}, for continuous-domain step-band evaluation.}
 
-\item{seed}{Optional nonnegative integer passed to \code{set.seed()}. If omitted,
-the current random-number stream is used. In both cases the RNG advances.}
+\item{seed}{Optional nonnegative integer master seed. If omitted, one seed is
+drawn from the caller's RNG and returned. Simulation and inference use
+distinct L'Ecuyer-CMRG streams per replication. With an explicit seed the
+caller's RNG state is restored on return.}
 
-\item{confidence}{Confidence level for Monte Carlo uncertainty intervals.}
+\item{mc_confidence}{Confidence level for Monte Carlo uncertainty intervals,
+distinct from the inference method's nominal level, which can be supplied
+as \code{settings$conf_level} and is passed to the callback unchanged.}
+
+\item{replication_ids}{Optional unique positive integer identifiers, one per
+replication, up to 1000000. Defaults to \code{seq_len(repetitions)}. Reusing the
+same seed, scenario and identifiers reproduces datasets in any order or shard.}
 }
 \value{
 A list containing \code{summary} (one row per pointwise time and rows for
 finite-time joint and, if requested, continuous band coverage), \code{failures}
 (failure rate and Wilson interval), and \code{replications} (success, failure
-message, inference time, coverage indicators, and widths for each run).
+message, warnings, stream identifiers, inference time, coverage indicators,
+and widths for each run). \code{rng} records the master seed and RNG scheme.
 Conditional coverage and widths use successful replications. Operational
 coverage counts failures as noncoverage; \code{possible_upper} instead counts
 every failure as covered, giving bounds when failure outcomes are unknown.

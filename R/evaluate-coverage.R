@@ -14,25 +14,36 @@
 #'   domain's left endpoint and increase strictly. Each bound applies from its
 #'   breakpoint up to but excluding the next; the final bound includes the
 #'   domain's right endpoint. A last breakpoint at that endpoint describes a
-#'   separate singleton value there.
-#' @param truth Vectorized function giving the continuous, nonincreasing true
-#'   survival probability at nonnegative times. The caller is responsible for
-#'   continuity and monotonicity over the entire domain.
+#'   separate singleton value there. To report an unsupported evaluation, return
+#'   `list(unsupported = "reason")`; it is tracked separately from errors.
+#' @param truth Optional vectorized function giving the true survival function.
+#'   By default it is derived from `scenario`. A supplied function is checked
+#'   against the scenario truth at all evaluation times and band boundaries;
+#'   disagreement stops the evaluation. Its global agreement remains the
+#'   caller's responsibility.
 #' @param times Strictly increasing finite nonnegative times for pointwise and
 #'   finite-time joint coverage.
 #' @param repetitions Positive integer number of independent replications.
+#' @param replication_ids Optional unique positive integer identifiers, one per
+#'   replication, up to 1000000. Defaults to `seq_len(repetitions)`. Reusing the
+#'   same seed, scenario and identifiers reproduces datasets in any order or shard.
 #' @param settings List of explicitly authorized arguments passed unchanged to
 #'   the inference callback; do not put simulation truth or latent data here.
 #' @param band_domain Optional finite nonnegative vector `c(left, right)` with
 #'   `left < right`, for continuous-domain step-band evaluation.
-#' @param seed Optional nonnegative integer passed to `set.seed()`. If omitted,
-#'   the current random-number stream is used. In both cases the RNG advances.
-#' @param confidence Confidence level for Monte Carlo uncertainty intervals.
+#' @param seed Optional nonnegative integer master seed. If omitted, one seed is
+#'   drawn from the caller's RNG and returned. Simulation and inference use
+#'   distinct L'Ecuyer-CMRG streams per replication. With an explicit seed the
+#'   caller's RNG state is restored on return.
+#' @param mc_confidence Confidence level for Monte Carlo uncertainty intervals,
+#'   distinct from the inference method's nominal level, which can be supplied
+#'   as `settings$conf_level` and is passed to the callback unchanged.
 #'
 #' @return A list containing `summary` (one row per pointwise time and rows for
 #'   finite-time joint and, if requested, continuous band coverage), `failures`
 #'   (failure rate and Wilson interval), and `replications` (success, failure
-#'   message, inference time, coverage indicators, and widths for each run).
+#'   message, warnings, stream identifiers, inference time, coverage indicators,
+#'   and widths for each run). `rng` records the master seed and RNG scheme.
 #'   Conditional coverage and widths use successful replications. Operational
 #'   coverage counts failures as noncoverage; `possible_upper` instead counts
 #'   every failure as covered, giving bounds when failure outcomes are unknown.
@@ -64,14 +75,14 @@
 #'   truth = function(t) exp(-t / 2), times = c(1, 2), repetitions = 5, seed = 1)
 #' out$summary
 #' @export
-evaluate_coverage <- function(scenario, inference, truth, times, repetitions = 100,
+evaluate_coverage <- function(scenario, inference, truth = NULL, times, repetitions = 100,
                               settings = list(), band_domain = NULL, seed = NULL,
-                              confidence = 0.95) {
+                              mc_confidence = 0.95, replication_ids = NULL) {
   if (!is.list(scenario) || is.null(names(scenario)) || anyDuplicated(names(scenario)) ||
       any(!names(scenario) %in% c("n", "distribution", "scale", "shape", "censoring"))) {
     stop("scenario must be a named list of sim_survival arguments", call. = FALSE)
   }
-  if (!is.function(inference) || !is.function(truth)) stop("inference and truth must be functions", call. = FALSE)
+  if (!is.function(inference) || (!is.null(truth) && !is.function(truth))) stop("inference and truth must be functions", call. = FALSE)
   if (!is.list(settings)) stop("settings must be a list", call. = FALSE)
   if (!is.numeric(times) || !length(times) || any(!is.finite(times)) ||
       any(times < 0) || is.unsorted(times, strictly = TRUE)) {
@@ -81,19 +92,54 @@ evaluate_coverage <- function(scenario, inference, truth, times, repetitions = 1
       repetitions < 1 || repetitions != floor(repetitions) || repetitions > .Machine$integer.max) {
     stop("repetitions must be a positive integer", call. = FALSE)
   }
+  if (is.null(replication_ids)) replication_ids <- seq_len(repetitions)
+  if (!is.numeric(replication_ids) || length(replication_ids) != repetitions ||
+      any(!is.finite(replication_ids)) || any(replication_ids < 1 | replication_ids > 1e6) ||
+      any(replication_ids != floor(replication_ids)) || anyDuplicated(replication_ids)) {
+    stop("replication_ids must be unique positive integers up to 1000000", call. = FALSE)
+  }
   if (!is.null(seed) && (length(seed) != 1 || !is.numeric(seed) || !is.finite(seed) ||
       seed < 0 || seed != floor(seed) || seed > .Machine$integer.max)) {
     stop("seed must be a nonnegative integer", call. = FALSE)
   }
-  if (length(confidence) != 1 || !is.numeric(confidence) || !is.finite(confidence) ||
-      confidence <= 0 || confidence >= 1) stop("confidence must be in (0, 1)", call. = FALSE)
+  if (length(mc_confidence) != 1 || !is.numeric(mc_confidence) || !is.finite(mc_confidence) ||
+      mc_confidence <= 0 || mc_confidence >= 1) stop("mc_confidence must be in (0, 1)", call. = FALSE)
+  nominal <- settings$conf_level
+  if (!is.null(nominal) && (length(nominal) != 1 || !is.numeric(nominal) ||
+      !is.finite(nominal) || nominal <= 0 || nominal >= 1)) {
+    stop("settings$conf_level must be in (0, 1)", call. = FALSE)
+  }
   if (!is.null(band_domain) && (!is.numeric(band_domain) || length(band_domain) != 2 ||
       any(!is.finite(band_domain)) || band_domain[1] < 0 || band_domain[1] >= band_domain[2])) {
     stop("band_domain must be two increasing finite nonnegative endpoints", call. = FALSE)
   }
+  truth <- .coverage_scenario_truth(scenario, truth)
   truth_values <- .coverage_truth(truth, times)
   if (!is.null(band_domain)) .coverage_truth(truth, band_domain)
-  if (!is.null(seed)) set.seed(seed)
+  if (is.null(seed)) seed <- sample.int(.Machine$integer.max, 1L)
+  old_kind <- RNGkind()
+  had_seed <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
+  if (had_seed) old_seed <- get(".Random.seed", envir = .GlobalEnv)
+  on.exit({
+    do.call(RNGkind, as.list(old_kind))
+    if (had_seed) assign(".Random.seed", old_seed, envir = .GlobalEnv)
+    else if (exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE))
+      rm(".Random.seed", envir = .GlobalEnv)
+  }, add = TRUE)
+  RNGkind("L'Ecuyer-CMRG")
+  set.seed(seed)
+  stream <- get(".Random.seed", envir = .GlobalEnv)
+  streams <- vector("list", repetitions)
+  ids_order <- order(replication_ids)
+  cursor <- 1L
+  for (j in seq_len(max(replication_ids))) {
+    if (j == replication_ids[ids_order[cursor]]) {
+      streams[[ids_order[cursor]]] <- stream
+      cursor <- cursor + 1L
+      if (cursor > repetitions) break
+    }
+    stream <- parallel::nextRNGStream(stream)
+  }
   m <- length(times)
   hits <- matrix(NA, repetitions, m)
   widths <- matrix(NA_real_, repetitions, m)
@@ -101,15 +147,26 @@ evaluate_coverage <- function(scenario, inference, truth, times, repetitions = 1
   band_width <- rep(NA_real_, repetitions)
   elapsed <- rep(NA_real_, repetitions)
   messages <- rep(NA_character_, repetitions)
+  warnings <- vector("list", repetitions)
   for (i in seq_len(repetitions)) {
+    stream <- streams[[i]]
+    assign(".Random.seed", stream, envir = .GlobalEnv)
     generated <- do.call(sim_survival, scenario)
     observed <- data.frame(time = generated$time, status = generated$status)
     rm(generated)
+    assign(".Random.seed", parallel::nextRNGSubStream(stream), envir = .GlobalEnv)
     start <- proc.time()[["elapsed"]]
-    answer <- tryCatch(inference(observed, times, settings), error = identity)
+    answer <- tryCatch(withCallingHandlers(inference(observed, times, settings), warning = function(w) {
+      warnings[[i]] <<- c(warnings[[i]], conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }), error = identity)
     elapsed[i] <- proc.time()[["elapsed"]] - start
     if (inherits(answer, "error")) {
       messages[i] <- paste0("inference error: ", conditionMessage(answer)); next
+    }
+    if (is.list(answer) && is.character(answer$unsupported) &&
+        length(answer$unsupported) == 1L && !is.na(answer$unsupported) && nzchar(answer$unsupported)) {
+      messages[i] <- paste0("unsupported evaluation: ", answer$unsupported); next
     }
     validated <- tryCatch(.coverage_validate_result(answer, m, band_domain), error = identity)
     if (inherits(validated, "error")) {
@@ -125,15 +182,21 @@ evaluate_coverage <- function(scenario, inference, truth, times, repetitions = 1
     joint[i] <- all(hits[i, ])
   }
   ok <- is.na(messages)
-  rows <- lapply(seq_len(m), function(j) .coverage_summary("pointwise", times[j], hits[, j], widths[, j], ok, confidence))
-  rows[[length(rows) + 1L]] <- .coverage_summary("joint", NA_real_, joint, rep(NA_real_, repetitions), ok, confidence)
-  if (!is.null(band_domain)) rows[[length(rows) + 1L]] <- .coverage_summary("band", NA_real_, band_hit, band_width, ok, confidence)
-  fail_ci <- .coverage_wilson(sum(!ok), repetitions, confidence)
+  rows <- lapply(seq_len(m), function(j) .coverage_summary("pointwise", times[j], hits[, j], widths[, j], ok, mc_confidence))
+  rows[[length(rows) + 1L]] <- .coverage_summary("joint", NA_real_, joint, rep(NA_real_, repetitions), ok, mc_confidence)
+  if (!is.null(band_domain)) rows[[length(rows) + 1L]] <- .coverage_summary("band", NA_real_, band_hit, band_width, ok, mc_confidence)
+  fail_ci <- .coverage_wilson(sum(!ok), repetitions, mc_confidence)
   list(summary = do.call(rbind, rows),
+       rng = list(master_seed = seed, scheme = "L'Ecuyer-CMRG", mc_confidence = mc_confidence,
+                  nominal_confidence = nominal),
        failures = list(count = sum(!ok), total = repetitions, rate = mean(!ok),
                        mcse = sqrt(mean(!ok) * mean(ok) / repetitions),
-                       interval = fail_ci, mean_inference_seconds = mean(elapsed)),
-       replications = list(success = ok, message = messages, inference_seconds = elapsed,
+                       interval = fail_ci, warning_count = sum(lengths(warnings) > 0),
+                       mean_inference_seconds = mean(elapsed)),
+       replications = list(id = replication_ids, simulation_stream = streams,
+                           success = ok, status = ifelse(!ok, ifelse(grepl("^unsupported", messages), "unsupported", "error"),
+                                                        ifelse(lengths(warnings) > 0, "warning", "success")),
+                           message = messages, warnings = warnings, inference_seconds = elapsed,
                            pointwise = hits, joint = joint, band = band_hit,
                            pointwise_width = widths, band_width = band_width))
 }
@@ -145,6 +208,28 @@ evaluate_coverage <- function(scenario, inference, truth, times, repetitions = 1
     stop("truth must return finite, nonincreasing probabilities for ordered times", call. = FALSE)
   }
   values
+}
+
+.coverage_scenario_truth <- function(scenario, custom) {
+  force(custom)
+  distribution <- if (is.null(scenario$distribution)) "exponential" else
+    match.arg(scenario$distribution, c("exponential", "weibull"))
+  scale <- if (is.null(scenario$scale)) 1 else scenario$scale
+  shape <- if (distribution == "exponential" || is.null(scenario$shape)) 1 else scenario$shape
+  if (!is.numeric(scale) || length(scale) != 1 || !is.finite(scale) || scale <= 0 ||
+      !is.numeric(shape) || length(shape) != 1 || !is.finite(shape) || shape <= 0) {
+    stop("invalid scenario parameters for truth", call. = FALSE)
+  }
+  function(times) {
+    expected <- exp(-(times / scale)^shape)
+    if (!is.null(custom)) {
+      supplied <- .coverage_truth(custom, times)
+      if (any(abs(supplied - expected) > 1e-10)) {
+        stop("custom truth disagrees with scenario at evaluated times", call. = FALSE)
+      }
+    }
+    expected
+  }
 }
 
 .coverage_validate_result <- function(x, n, domain) {
