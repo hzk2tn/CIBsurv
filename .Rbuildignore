@@ -2,6 +2,7 @@
 ^\.Rproj\.user$
 ^\.github$
 ^\.gitignore$
+^\.git$
 ^AGENTS\.md$
 ^CONTRIBUTING\.md$
 ^docs$

@@ -36,6 +36,14 @@ library(CIBsurv)
 
 **Development status:** CIBsurv is under active development. Statistical methods and examples will become available as their implementations are completed.
 
+### Progressive Type II censoring
+
+In controlled lifetime and reliability experiments, researchers may deliberately withdraw surviving subjects after observed failures rather than wait for every subject to fail. Different withdrawal schedules can change the statistical information collected, even when the number of observed failures remains fixed.
+
+CIBsurv provides tools to specify these experiments, simulate progressively censored data, and calculate the probability distributions of observed failure ranks.
+
+See the [progressive Type II censoring guide](docs/PROGRESSIVE_TYPE_II.md) for examples, statistical assumptions, and numerical details.
+
 ## Contributing
 
 CIBsurv is a collaborative academic project developed for STAT 5430 at the University of Virginia.
