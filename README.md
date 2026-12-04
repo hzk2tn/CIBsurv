@@ -1,6 +1,6 @@
 # CIBsurv
 
-CIBsurv is a collaborative R package project for confidence intervals and simultaneous confidence bands in survival analysis. The package is in early development and currently contains infrastructure only; statistical functions are being developed by their owners. It is not yet release-ready. All ten group members are intended to receive formal authorship; remaining authors will be added when their full names are confirmed.
+CIBsurv is a collaborative R package project for confidence intervals and simultaneous confidence bands in survival analysis. The package is in early development and currently contains infrastructure only; statistical functions are being developed by their owners. It is not yet release-ready. The nine authors currently listed reflect the confirmed collaborator roster; any additional authors can be added when confirmed.
 
 ## Installation and development
 
