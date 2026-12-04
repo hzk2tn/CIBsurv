@@ -88,6 +88,10 @@ index$path <- substring(vapply(index$path, normalizePath, character(1), winslash
 write.csv(index, file.path(args[2], "shard-index.csv"), row.names = FALSE, na = "")
 capture.output(sessionInfo(), file = file.path(args[2], "analysis-session.txt"))
 library(ggplot2)
+method_labels <- c("km-log" = "KM log (pointwise)", "km-loglog" = "KM log-log (pointwise)",
+                   "kmci-loghall" = "Log Hall–Wellner band", "kmci-logep" = "Log equal-precision band")
+method_colours <- c("km-log" = "#D55E00", "km-loglog" = "#0072B2",
+                    "kmci-loghall" = "#CC79A7", "kmci-logep" = "#009E73")
 focus_censor <- if (pilot) .6 else .4
 pdat <- subset(summary, conf_level == .95 & censoring == focus_censor & metric == "pointwise" & time == 1)
 pdat$n <- factor(pdat$n); pdat$shape <- factor(pdat$shape)
@@ -97,6 +101,7 @@ p <- ggplot(pdat, aes(n, conditional, colour = method, group = method)) +
                 position = position_dodge(width = .35)) +
   geom_point(position = position_dodge(width = .35)) +
   facet_wrap(~shape, labeller = label_both) + coord_cartesian(ylim = c(0, 1)) +
+  scale_colour_manual(values = method_colours, labels = method_labels) +
   labs(title = "Pointwise coverage at time 1", subtitle = sprintf("95%% nominal; %g%% expected censoring; Wilson intervals; conditional on success", 100 * focus_censor),
        x = "Sample size", y = "Empirical coverage", colour = "Reference method") + theme_minimal(base_size = 11)
 ggsave(file.path(args[2], "pointwise-coverage.png"), p, width = 10, height = 5, dpi = 180)
@@ -108,6 +113,7 @@ p <- ggplot(bdat, aes(n, conditional, colour = method, group = method)) +
   geom_errorbar(aes(ymin = conditional_lower, ymax = conditional_upper), width = .12,
                 position = position_dodge(width = .3)) + geom_point(position = position_dodge(width = .3)) +
   facet_wrap(~shape, labeller = label_both) + coord_cartesian(ylim = c(0, 1)) +
+  scale_colour_manual(values = method_colours, labels = method_labels) +
   labs(title = "Continuous-domain band coverage", subtitle = sprintf("95%% nominal; domain [0.5, 1.5]; %g%% expected censoring; conditional on success", 100 * focus_censor),
        x = "Sample size", y = "Empirical coverage", colour = "Reference method") + theme_minimal(base_size = 11)
 ggsave(file.path(args[2], "band-coverage.png"), p, width = 10, height = 5, dpi = 180)
@@ -115,7 +121,7 @@ ggsave(file.path(args[2], "band-coverage.png"), p, width = 10, height = 5, dpi =
 fdat <- subset(summary, conf_level == .99 & metric == "joint" & shape == .5)
 fdat$n <- factor(fdat$n); fdat$censoring <- factor(fdat$censoring)
 p <- ggplot(fdat, aes(n, censoring, fill = 1 - successful / total)) + geom_tile(colour = "white") +
-  facet_wrap(~method) + scale_fill_viridis_c(limits = c(0, 1), name = "Failure or\nunsupported") +
+  facet_wrap(~method, labeller = as_labeller(method_labels)) + scale_fill_viridis_c(limits = c(0, 1), name = "Failure or\nunsupported") +
   labs(title = "Unavailable inference results", subtitle = "99% nominal; Weibull shape 0.5; includes explicitly unsupported cases",
        x = "Sample size", y = "Expected censoring") + theme_minimal(base_size = 11)
 ggsave(file.path(args[2], "failure-rates.png"), p, width = 10, height = 5, dpi = 180)
