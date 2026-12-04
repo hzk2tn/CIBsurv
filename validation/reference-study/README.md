@@ -1,6 +1,6 @@
 # Reference simulation study plan
 
-This is study infrastructure, not a replacement for the group's inference functions. The plan is proposed for review before any full campaign. `study.R` uses the current `evaluate_coverage()` API in PR #22; `run-pilot.R` is a bounded demonstration.
+This is study infrastructure, not a replacement for the group's inference functions. `study.R` uses `evaluate_coverage()`; `run-pilot.R` is a bounded demonstration, and the full reference study has been authorized separately.
 
 ## Prespecified design
 
@@ -30,4 +30,20 @@ From the repository root, with development dependencies, `survival`, `km.ci`, an
 Rscript validation/reference-study/run-pilot.R <new-output-directory>
 ```
 
-The pilot uses 20 replications for each combination of n = 50 or 500, censoring = 0 or 0.6, shape = 0.5 or 2, and nominal level 0.95 or 0.99. It records wall time, available process peak memory and R heap peak, shard size, outcomes and paired comparisons; it repeats the same run to validate resume. This is a runtime and integration pilot, not evidence for ranking methods or choosing the final design. The full campaign requires separate approval.
+The pilot uses 20 replications for each combination of n = 50 or 500, censoring = 0 or 0.6, shape = 0.5 or 2, and nominal level 0.95 or 0.99. It records wall time, available process peak memory and R heap peak, shard size, outcomes and paired comparisons; it repeats the same run to validate resume. This is a runtime and integration pilot, not evidence for ranking methods.
+
+## Run the authorized full study locally on Windows
+
+From the repository root, use a separate output directory and the qualified standalone R environment:
+
+```powershell
+& .\validation\reference-study\run-local.ps1 -OutputDirectory <study-directory> -Workers 4 -WallMinutes 120 -MemoryBytes 4294967296
+```
+
+The supervisor partitions scenarios across up to four workers, limits each worker to one logical processor, configures numerical-library threads to one, and uses a Windows job object to limit combined committed worker memory and terminate owned workers if the supervisor exits. It stops after two hours or on a worker failure, leaving completed shards for a validated resume. Reuse the same worker count and output directory when resuming. Do not run two supervisors against the same output directory. After all 4,608 shards complete, run:
+
+```sh
+Rscript validation/reference-study/analyse.R <study-directory> <results-directory>
+```
+
+The analysis requires `ggplot2` and writes compact summaries, paired comparisons, failure reasons, provenance and figures. It verifies the full shard count and replication IDs before reporting.
