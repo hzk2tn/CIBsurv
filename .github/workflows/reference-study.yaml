@@ -29,7 +29,10 @@ jobs:
         with:
           extra-packages: |
             any::devtools
+            any::ggplot2
             any::km.ci
           needs: check
       - name: Test reference adapters and shards
         run: Rscript validation/reference-study/test-study.R
+      - name: Test pilot aggregation and figures
+        run: Rscript validation/reference-study/test-analysis.R
