@@ -101,7 +101,18 @@ qprogressive <- function(p, rank, plan) {
   pprogressive(numeric(), rank, plan)
   vapply(p, function(prob) {
     if (prob == 0 || prob == 1) return(prob)
-    f <- function(h) .progressive_marginal(-expm1(-h), rank, plan) - prob
+    # The first failure has an analytic beta(1, risk[1]) quantile.
+    if (rank == 1L) return(-expm1(log1p(-prob) / plan$risk[1L]))
+    # In the upper tail, sum the pre-failure states directly instead of
+    # subtracting a CDF close to one; work on the hazard scale throughout.
+    f <- function(h) {
+      state <- .progressive_transition(plan$risk, h)[1L, ]
+      if (prob > 0.5) {
+        (1 - prob) - sum(state[seq_len(rank)])
+      } else {
+        sum(state[seq.int(rank + 1L, plan$m + 1L)]) - prob
+      }
+    }
     hi <- 1
     while (f(hi) < 0 && hi < 32) hi <- hi * 2
     if (f(hi) < 0) stop('quantile exceeds numerical range', call. = FALSE)

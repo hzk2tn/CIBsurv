@@ -30,6 +30,9 @@ test_that('marginal probabilities agree with independent beta laws', {
     expect_equal(q, stats::qbeta(p, 1, 10000), tolerance = 2e-10)
   }
   expect_equal(qprogressive(c(0, 1), 1, c(3)), c(0, 1))
+  # Upper-tail inversion for later ranks uses a direct survival calculation.
+  p <- c(1e-8, .01, .5, .95, 1 - 1e-7, 1 - 1e-10)
+  expect_equal(qprogressive(p, 2, c(0, 2)), stats::qbeta(p, 2, 3), tolerance = 1e-8)
   expect_error(qprogressive(1e-12, 1, c(3)), '1e-10')
   expect_error(pprogressive(0.4, 0, c(3)), 'rank')
   expect_error(pprogressive(1.1, 1, c(3)), 'finite values')
