@@ -1,7 +1,17 @@
 Package: CIBsurv
 Title: Confidence Intervals and Bands for Survival Analysis
 Version: 0.0.0.9000
-Authors@R: person("Jameson (Max)", "Clements", email = "maxclements032@gmail.com", role = c("aut", "cre"))
+Authors@R: c(
+    person("Jameson (Max)", "Clements", email = "maxclements032@gmail.com", role = c("aut", "cre")),
+    person("Isabel", "Lloyd", role = "aut"),
+    person("Zoe", "Borja", role = "aut"),
+    person("Brenna", "Peterman", role = "aut"),
+    person("Jill", "Eberhart", role = "aut"),
+    person("Kami", "Meier", role = "aut"),
+    person("Siwen", "Liao", role = "aut"),
+    person("Wesley", "Booth", role = "aut"),
+    person("George", "Li", role = "aut")
+    )
 Description: Tools for constructing, visualizing, and evaluating confidence
     intervals and simultaneous confidence bands in survival analysis.
 License: GPL-3

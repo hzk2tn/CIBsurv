@@ -23,6 +23,14 @@ Useful links:
 Authors:
 \itemize{
   \item Jameson (Max) Clements \email{maxclements032@gmail.com}
+  \item Isabel Lloyd
+  \item Zoe Borja
+  \item Brenna Peterman
+  \item Jill Eberhart
+  \item Kami Meier
+  \item Siwen Liao
+  \item Wesley Booth
+  \item George Li
 }
 
 }

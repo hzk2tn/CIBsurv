@@ -1,6 +1,6 @@
 # Contributing to CIBsurv
 
-Each contributor owns the implementation, documentation, and tests for their assigned functions. Coordinate shared interfaces with the other owners before depending on them; see [docs/API.md](docs/API.md). All ten group members are intended to receive formal authorship; the remaining authors will be added as their full names are confirmed. CIBsurv uses GPL-3; before reusing external code, check its license and preserve applicable notices and attribution.
+Each contributor owns the implementation, documentation, and tests for their assigned functions. Coordinate shared interfaces with the other owners before depending on them; see [docs/API.md](docs/API.md). The nine authors currently listed reflect the confirmed collaborator roster; additional authors can be added when confirmed. CIBsurv uses GPL-3; before reusing external code, check its license and preserve applicable notices and attribution.
 
 ## Set up
 

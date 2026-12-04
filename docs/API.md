@@ -1,13 +1,52 @@
-# Proposed API conventions
+# Making Our Functions Work Together
 
-All conventions below are proposals for agreement by the confidence interval, band, visualization, diagnostic, and simulation owners. They are not implemented contracts and do not assign or change anyone's methods.
+Since we're developing different parts of the package independently, it would be helpful to agree on a few conventions so everything works together when we combine our code.
 
-- **Names:** Prefer descriptive `snake_case` function and argument names. Use the same term for the same concept across methods; avoid abbreviations that hide statistical meaning.
-- **Inputs:** Discuss whether functions should accept `survival::Surv` responses, fitted `survival::survfit` objects, or both. Document the required class, censoring assumptions, supported models, weights, and missing values rather than silently converting incompatible inputs.
-- **Confidence level:** Propose `conf_level`, a scalar probability strictly between 0 and 1 (for example, `0.95`), and document method-specific restrictions. Keep it distinct from alpha and from pointwise versus simultaneous coverage.
-- **Times and domains:** Propose an optional `times` vector in the model's time units; band methods should state their supported domain, endpoints, interpolation, and treatment of times outside support. Agree on defaults with the method owners.
-- **Results:** Consider a named, documented list or data frame carrying estimates, lower and upper bounds, evaluation times, confidence level, method, and assumptions. Band results should additionally identify their domain and simultaneous coverage. Agree on classes and field names before consumers depend on them.
-- **Groups:** Preserve explicit group identifiers, ordering and labels alongside each estimate; document how model strata map to results and what happens for empty or sparse groups.
-- **Randomness:** Stochastic methods should document random-number use and permit reproducibility with `set.seed()`. Agree whether an explicit seed or RNG argument is needed; avoid leaving unexpected global RNG changes.
-- **Errors:** Validate inputs at the public boundary, give actionable errors for unsupported inputs, and use warnings for recoverable limitations. Do not silently return invalid bounds or suppress convergence problems.
-- **Interoperability:** Agree on a stable result contract that plotting, diagnostics, and simulation can consume without re-fitting models or assuming undocumented internals. Preserve method metadata; distinguish pointwise intervals from simultaneous bands and numerical failure from valid results.
+These are suggestions for us to discuss, not requirements that have already been decided.
+
+## Function names and arguments
+
+- Use underscores in function and argument names, like `hall_wellner()`.
+- Use `conf_level = 0.95` for a 95% confidence level.
+- Use `times` when asking the user to specify times at which to calculate estimates or intervals.
+
+## What should our functions take as inputs?
+
+Should users pass their original survival data or a fitted survival model from the `survival` package?
+
+For example, a user might first run:
+
+```r
+fit <- survival::survfit(
+  survival::Surv(time, status) ~ 1,
+  data = my_data
+)
+```
+
+They could then pass `fit` into one of our functions. Some methods, particularly bootstrap methods, may also need access to the original data.
+
+## What should our functions return?
+
+It would be helpful if our confidence interval and band functions returned results in a similar format. For example:
+
+| time | estimate | lower | upper |
+|---:|---:|---:|---:|
+| 1 | 0.85 | 0.72 | 0.94 |
+| 2 | 0.70 | 0.56 | 0.82 |
+| 3 | 0.55 | 0.40 | 0.68 |
+
+These numbers are just illustrative.
+
+We can also include the method name, confidence level, group labels (if applicable), and any other information the method needs to return.
+
+Having consistent outputs will make it much easier to write plotting functions and compare different methods. We should also be clear about whether our results are pointwise intervals, simultaneous intervals at selected times, or confidence bands over an entire time range.
+
+## A few general guidelines
+
+- Document what your function takes as input and what it returns.
+- Explain any assumptions or limitations, including how your function handles groups and times outside the available data.
+- Write a few tests to check that your function works correctly.
+- Make sure functions involving randomness can be reproduced using `set.seed()`.
+- Give clear errors or warnings when a function cannot produce a valid result.
+
+The main things we need to agree on are the inputs and outputs of our functions. Everything else can largely be worked out as we go.
