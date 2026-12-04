@@ -18,6 +18,8 @@ License: GPL-3
 Encoding: UTF-8
 URL: https://github.com/hzk2tn/CIBsurv
 BugReports: https://github.com/hzk2tn/CIBsurv/issues
+Imports:
+    expm
 Suggests:
     survival,
     testthat (>= 3.0.0)

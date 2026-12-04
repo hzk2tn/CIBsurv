@@ -36,6 +36,24 @@ library(CIBsurv)
 
 **Development status:** CIBsurv is under active development. Statistical methods and examples will become available as their implementations are completed.
 
+### Progressive Type II censoring
+
+For a fixed, noninformative withdrawal schedule and iid continuous lifetimes:
+
+```r
+plan <- progressive_plan(c(2, 0, 1))
+set.seed(17)
+observed <- sim_progressive(plan)
+median_second_rank <- qprogressive(0.5, rank = 2, plan = plan)
+pprogressive(median_second_rank, rank = 2, plan = plan)
+```
+
+The returned `observed` data use `status = 1` for failure and `0` for
+withdrawal. Rank probabilities numerically evaluate the exact finite-sample
+law; they are not exact-arithmetic certificates. See
+[the method notes](docs/PROGRESSIVE_TYPE_II.md) for assumptions, dependency
+and numerical limits, and development attribution.
+
 ## Contributing
 
 CIBsurv is a collaborative academic project developed for STAT 5430 at the University of Virginia.
