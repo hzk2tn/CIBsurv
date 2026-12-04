@@ -20,5 +20,10 @@ Useful links:
 \author{
 \strong{Maintainer}: Jameson (Max) Clements \email{maxclements032@gmail.com}
 
+Authors:
+\itemize{
+  \item Jameson (Max) Clements \email{maxclements032@gmail.com}
+}
+
 }
 \keyword{internal}
