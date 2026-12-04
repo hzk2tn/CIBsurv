@@ -19,4 +19,9 @@ row <- subset(summary, n == example$meta$scenario$n & censoring == example$meta$
                 method == example$meta$method & metric == "pointwise" & time == 1)
 stopifnot(nrow(row) == 1L, row$successful == sum(rep$success),
           row$covered == sum(rep$pointwise[rep$success, 2]))
+bad <- readRDS(paths[1]); bad$meta$code_hashes[1] <- "mismatched-source"; saveRDS(bad, paths[1])
+status <- suppressWarnings(system2(file.path(R.home("bin"), "Rscript"),
+  c("validation/reference-study/analyse.R", shQuote(study), shQuote(tempfile()), "pilot"),
+  stdout = FALSE, stderr = FALSE))
+stopifnot(status != 0L)
 cat("Pilot aggregation and figures verified against replication-level results.\n")

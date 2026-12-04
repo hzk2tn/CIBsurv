@@ -12,8 +12,16 @@ paths <- list.files(args[1], pattern = "[.]rds$", full.names = TRUE, recursive =
 expected_shards <- if (pilot) 64L else 4608L
 expected_reps <- if (pilot) 20L else 2000L
 if (length(paths) != expected_shards) stop("unexpected number of complete study shards")
+source_hashes <- unname(tools::md5sum(c("R/sim-survival.R", "R/evaluate-coverage.R",
+                                        "validation/reference-study/study.R")))
+versions <- list(R = as.character(getRversion()), platform = R.version$platform,
+                 survival = as.character(utils::packageVersion("survival")),
+                 kmci = as.character(utils::packageVersion("km.ci")))
 index <- do.call(rbind, lapply(paths, function(path) {
   x <- readRDS(path); m <- x$meta
+  if (!identical(m$code_hashes, source_hashes) || !identical(m$versions, versions)) {
+    stop("shard source or software versions differ from this analysis: ", path)
+  }
   data.frame(path = path, n = m$scenario$n, censoring = m$scenario$censoring,
              shape = m$scenario$shape, nominal = m$nominal, method = m$method)
 }))
