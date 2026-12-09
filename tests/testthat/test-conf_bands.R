@@ -184,3 +184,100 @@ test_that("band_range finds the common supported interval", {
   
   expect_equal(.band_range(list(curve1, curve2)), c(3, 4))
 })
+
+test_that("band_compute correctly constructs and transforms bands", {
+  
+  curve <- list(time = c(1, 2, 3, 4), estimate = c(0.9, 0.8, 0.6, 0.5),
+                sigma = c(0.1, 0.2, 0.3, 0.4), n = 10)
+  
+  mock_width <- function(s, sigma, n, conf_level) {
+    rep(0.1, length(s))
+  }
+  
+  result <- .band_compute(curve = curve, method = "equal_precision",
+                          transform = "linear", conf_level = 0.95,
+                          time_range = c(1.5, 3.5), width_fun = mock_width)
+  
+  expect_equal(result$time, c(1.5, 2, 3, 3.5))
+  expect_equal(result$estimate, c(0.9, 0.8, 0.6, 0.6))
+  expect_equal(result$lower, c(0.8, 0.7, 0.5, 0.5))
+  expect_equal(result$upper, c(1.0, 0.9, 0.7, 0.7))
+  expect_true(all(result$method == "equal_precision"))
+  expect_true(all(result$conf_level == 0.95))
+  expect_true(all(result$transform == "linear"))
+  expect_named(result, c("time", "estimate", "lower", "upper",
+                         "method", "conf_level", "transform"))
+})
+
+test_that("band_compute rejects invalid half-widths", {
+  
+  curve <- list(time = c(1, 2, 3, 4), estimate = c(0.9, 0.8, 0.6, 0.5),
+                sigma = c(0.1, 0.2, 0.3, 0.4), n = 10)
+  
+  negative_width <- function(s, sigma, n, conf_level) {
+    rep(-0.1, length(s))
+  }
+  
+  missing_width <- function(s, sigma, n, conf_level) {
+    rep(NA_real_, length(s))
+  }
+  
+  wrong_length <- function(s, sigma, n, conf_level) {
+    0.1
+  }
+  
+  nonnumeric_width <- function(s, sigma, n, conf_level) {
+    rep("invalid", length(s))
+  }
+  
+  for (fun in list(negative_width, missing_width, wrong_length, nonnumeric_width)) {
+    
+    expect_error(.band_compute(curve = curve, method = "equal_precision",
+                               transform = "linear", conf_level = 0.95,
+                               time_range = c(1, 4), width_fun = fun),
+                 "invalid half-widths"
+    )
+  }
+})
+
+test_that("conf_bands rejects invalid arguments", {
+  
+  fit <- survival::survfit(survival::Surv(time, status) ~ 1,
+                           data = survival::lung)
+  
+  expect_error(conf_bands(fit, method = "invalid"))
+  expect_error(conf_bands(fit, transform = "invalid"))
+  expect_error(conf_bands(fit, conf_level = 95), "conf_level")
+  expect_error(conf_bands("invalid fit"), "survfit")
+  expect_error(conf_bands(fit, time_range = c(500, 100)), "increasing")
+})
+
+test_that("conf_bands integrates with HW and EP methods", {
+  
+  skip_if_not(exists("hall_wellner", mode = "function"),
+              "Hall-Wellner method is not yet implemented")
+  
+  skip_if_not(exists("equal_precision", mode = "function"),
+              "Equal precision method is not yet implemented")
+  
+  fit <- survival::survfit(survival::Surv(time, status) ~ 1,
+                           data = survival::lung)
+  
+  for (m in c("hall_wellner", "equal_precision")) {
+    for (tr in c("linear", "log_log", "arcsine")) {
+      
+      result <- conf_bands(fit, method = m, transform = tr, conf_level = 0.95,
+                           time_range = c(100, 500))
+      
+      expect_equal(range(result$time), c(100, 500))
+      expect_true(all(is.finite(result$lower)))
+      expect_true(all(is.finite(result$upper)))
+      expect_true(all(result$lower >= 0))
+      expect_true(all(result$upper <= 1))
+      expect_true(all(result$lower <= result$estimate))
+      expect_true(all(result$upper >= result$estimate))
+      expect_true(all(result$method == m))
+      expect_true(all(result$transform == tr))
+    }
+  }
+})
