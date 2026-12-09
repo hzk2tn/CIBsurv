@@ -82,3 +82,105 @@ test_that("invalid confidence levels are rejected", {
   expect_error(.band_check_level("0.95"), "conf_level")
   expect_error(.band_check_level(c(0.90, 0.95)), "conf_level")
 })
+
+test_that("band_curve extracts the correct survival quantities", {
+  
+  fit <- survival::survfit(survival::Surv(time, status) ~ 1,
+                           data = survival::lung)
+  
+  curve <- .band_curve(fit)
+  expect_equal(curve$time, fit$time)
+  expect_equal(curve$estimate, fit$surv)
+  expect_equal(curve$n, fit$n)
+  expect_length(curve$sigma, length(fit$time))
+})
+
+test_that("Greenwood standard errors agree with survival", {
+  
+  fit <- survival::survfit(survival::Surv(time, status) ~ 1,
+                           data = survival::lung)
+  
+  curve <- .band_curve(fit)
+  sf <- summary(fit, censored = TRUE)
+  valid <- curve$estimate > 0 & is.finite(curve$sigma) & is.finite(sf$std.err)
+  expect_equal(curve$time, sf$time)
+  expect_equal(curve$estimate[valid] * curve$sigma[valid],
+               sf$std.err[valid], tolerance = 1e-8)
+})
+
+test_that("Greenwood variance agrees with hand calculations", {
+  
+  dat <- data.frame(time = c(1, 2, 3, 4), status = c(1, 0, 1, 0))
+  fit <- survival::survfit(survival::Surv(time, status) ~ 1, data = dat)
+  curve <- .band_curve(fit)
+  expected_variance <- c(1 / 12, 1 / 12, 1 / 12 + 1 / 2, 1 / 12 + 1 / 2)
+  
+  expect_equal(curve$sigma^2, expected_variance)
+  expect_equal(curve$estimate, c(0.75, 0.75, 0.375, 0.375))
+})
+
+test_that("unsupported survival inputs are rejected", {
+  
+  expect_error(.band_curve("not a survival fit"), "survfit")
+  
+  fit_multiple <- survival::survfit(survival::Surv(time, status) ~ sex,
+                                    data = survival::lung)
+  
+  expect_error(.band_curve(fit_multiple), "single survival curve")
+  
+  fit_na <- survival::survfit(survival::Surv(time, status) ~ 1,
+                              data = survival::lung, stype = 2, ctype = 1)
+  
+  expect_error(.band_curve(fit_na), "Kaplan-Meier")
+  
+  dat <- data.frame(time = c(1, 2, 3), status = c(0, 0, 0))
+  
+  fit_no_events <- survival::survfit(survival::Surv(time, status) ~ 1,
+                                     data = dat)
+  
+  expect_error(.band_curve(fit_no_events), "observed event")
+})
+
+test_that("band_grid includes requested endpoints", {
+  
+  curve <- list(time = c(5, 8, 12, 16, 22))
+  expect_equal(.band_grid(curve, c(10, 20)), c(10, 12, 16, 20))
+  expect_equal(.band_grid(curve, c(8, 16)), c(8, 12, 16))
+  expect_equal(.band_grid(curve, c(13, 15)), c(13, 15))
+})
+
+test_that("band_range selects the correct default interval", {
+  
+  curve <- list(time = c(1, 2, 3, 4, 5),
+                estimate = c(1, 0.9, 0.7, 0.5, 0),
+                sigma = c(0, 0.1, 0.2, 0.3, Inf),
+                n = 10)
+  
+  expect_equal(.band_range(list(curve)), c(2, 4))
+  expect_equal(.band_range(list(curve), c(2.5, 3.5)), c(2.5, 3.5))
+})
+
+test_that("band_range rejects invalid time intervals", {
+  
+  curve <- list(time = c(1, 2, 3, 4, 5), estimate = c(1, 0.9, 0.7, 0.5, 0),
+                sigma = c(0, 0.1, 0.2, 0.3, Inf), n = 10)
+  
+  expect_error(.band_range(list(curve), c(4, 2)), "increasing")
+  expect_error(.band_range(list(curve), c(-1, 4)), "nonnegative")
+  expect_error(.band_range(list(curve), c(2, 6)), "beyond observed follow-up")
+  expect_error(.band_range(list(curve), c(2, 3, 4)), "two finite numeric endpoints")
+  expect_error(.band_range(list(curve), c(1, 4)), "nondegenerate")
+  expect_error(.band_range(list(curve), c(2, 5)), "nondegenerate")
+  expect_error(.band_range(list(curve), c(0.5, 4)), "before the first recorded time")
+})
+
+test_that("band_range finds the common supported interval", {
+  
+  curve1 <- list(time = c(1, 2, 3, 4, 5), estimate = c(1, 0.9, 0.7, 0.5, 0),
+                 sigma = c(0, 0.1, 0.2, 0.3, Inf), n = 10)
+  
+  curve2 <- list(time = c(2, 3, 4, 5, 6), estimate = c(1, 0.8, 0.6, 0.4, 0),
+                 sigma = c(0, 0.1, 0.2, 0.3, Inf), n = 10)
+  
+  expect_equal(.band_range(list(curve1, curve2)), c(3, 4))
+})
