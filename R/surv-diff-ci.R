@@ -27,6 +27,9 @@
 #' interval is `estimate +/- z * std_error`, truncated to `[-1, 1]`. A time
 #' that is out of range for either group (see [surv_ci()]) or where either
 #' estimate is 0 gives `NA` with a warning.
+#' Before the first observed failure in a group, its zero-width `[1, 1]`
+#' interval can understate uncertainty about population survival, especially
+#' in small samples; the difference interval inherits this limitation.
 #'
 #' @examples
 #' set.seed(1)

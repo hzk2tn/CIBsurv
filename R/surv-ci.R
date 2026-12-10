@@ -23,7 +23,8 @@
 #'
 #' @details
 #' Before the first event time the estimate is 1 with zero variance, so the
-#' interval is `[1, 1]`. Beyond the largest observed time the Kaplan-Meier
+#' interval is `[1, 1]`. This can understate uncertainty about population
+#' survival, especially in small samples. Beyond the largest observed time the Kaplan-Meier
 #' curve is undefined unless it has already reached 0; there the estimate and
 #' bounds are `NA`. Where the estimate is 0 the Greenwood variance is infinite
 #' and the bounds are `NA`. A warning lists any times returned as `NA`.

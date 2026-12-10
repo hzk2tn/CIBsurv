@@ -31,6 +31,9 @@
 #' carries its last estimate forward. For the full sample, out-of-range times
 #' are handled as in [surv_ci()]. With no censoring, the jackknife variance
 #' equals `S(t) (1 - S(t)) / (n - 1)`.
+#' Before the first observed failure, a zero-width `[1, 1]` interval can
+#' understate uncertainty about population survival, especially in small samples.
+#' When estimated survival is zero, the limits are `NA` and a warning is issued.
 #'
 #' The cost is `n` Kaplan-Meier fits, which is fast for samples up to a few
 #' thousand.
@@ -71,10 +74,12 @@ jackknife_ci <- function(time, status = NULL, times, conf_level = 0.95,
   se <- sqrt(pmax(diag(jack_cov), 0))
   se[is.na(estimate)] <- NA_real_
 
-  valid <- is.finite(se) & se > 0 & .in_domain(estimate, conf_type)
+  zero <- !is.na(estimate) & estimate == 0
+  valid <- !zero & is.finite(se) & se > 0 & .in_domain(estimate, conf_type)
   cov <- if (method == "maxt" && any(valid)) jack_cov[valid, valid, drop = FALSE] else NULL
-  crit <- .joint_critical(method, conf_level, k, cov, n_sim, seed)
+  crit <- .joint_critical(method, conf_level, max(1L, k - sum(zero)), cov, n_sim, seed)
   bounds <- .ci_bounds(estimate, se, crit, conf_type)
+  bounds$lower[zero] <- bounds$upper[zero] <- NA_real_
   .warn_missing_intervals(times, bounds$lower)
 
   dimnames(jack_cov) <- list(format(times), format(times))

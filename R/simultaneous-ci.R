@@ -37,6 +37,8 @@
 #' they are not offered here.
 #'
 #' Out-of-range times are handled as in [surv_ci()].
+#' Before the first observed failure, a zero-width `[1, 1]` interval can
+#' understate uncertainty about population survival, especially in small samples.
 #'
 #' @examples
 #' set.seed(1)

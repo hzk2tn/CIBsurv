@@ -29,7 +29,11 @@
 #' `g^{-1}(g(S_j) +/- c * se_g_j)` that hold jointly.
 #'
 #' Times with zero bootstrap variability (for example, before the first
-#' event) get a zero-width interval and are left out of the maximum. If too
+#' event) get a zero-width interval and are left out of the maximum. Before
+#' the first observed failure, `[1, 1]` can understate uncertainty about
+#' population survival, especially in small samples. When estimated survival
+#' is zero, limits are `NA` and the point is excluded from the maximum.
+#' If too
 #' many replicates are 0 or 1 on the `"log"` or `"log-log"` scale, the
 #' critical value is infinite and the intervals become `[0, 1]`, with a
 #' warning; try `conf_type = "plain"` or a larger sample. Out-of-range times
@@ -66,7 +70,8 @@ bootstrap_ci <- function(time, status = NULL, times, conf_level = 0.95,
   se <- apply(boot, 2L, stats::sd)
   se[is.na(estimate)] <- NA_real_
 
-  valid <- is.finite(se) & se > 0 & .in_domain(estimate, conf_type)
+  zero <- !is.na(estimate) & estimate == 0
+  valid <- !zero & is.finite(se) & se > 0 & .in_domain(estimate, conf_type)
   crit <- stats::qnorm(1 - (1 - conf_level) / 2)
   if (any(valid)) {
     s <- estimate[valid]
@@ -81,6 +86,7 @@ bootstrap_ci <- function(time, status = NULL, times, conf_level = 0.95,
     }
   }
   bounds <- .ci_bounds(estimate, se, crit, conf_type)
+  bounds$lower[zero] <- bounds$upper[zero] <- NA_real_
   .warn_missing_intervals(times, bounds$lower)
 
   .ci_result(
