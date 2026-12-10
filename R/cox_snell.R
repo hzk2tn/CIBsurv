@@ -57,7 +57,13 @@ cox_snell <- function(model, plot = TRUE) {
     stop("The model must contain at least one observed event.")
   }
   
-  martingale <- stats::residuals(model, type = "martingale", na.action = "na.omit")
+  martingale <- stats::residuals(model, type = "martingale")
+  if (length(martingale) != length(status) && inherits(model$na.action, "exclude")) {
+    omitted <- as.integer(model$na.action)
+    if (length(omitted) && all(omitted >= 1L & omitted <= length(martingale))) {
+      martingale <- martingale[-omitted]
+    }
+  }
   
   if (length(martingale) != length(status)) {
     stop("Could not match model residuals to the model response.")
