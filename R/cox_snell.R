@@ -3,15 +3,31 @@
 #' Calculates Cox-Snell residuals and plots their estimated cumulative
 #' hazard against the residuals. A well-fitting model should produce
 #' a curve that approximately follows the 45-degree line.
+#' Departures can indicate lack of fit, but the plot alone does not identify
+#' the cause or prove that a model is correct.
 #'
-#' @param model A fitted Cox proportional hazards model from [survival::coxph()].
+#' @param model A fitted unweighted Cox proportional hazards model from
+#'   [survival::coxph()] with an ordinary right-censored response. Stratified
+#'   models and explicitly supplied unit weights are supported; non-unit
+#'   observation weights are not supported.
 #' @param plot Logical. If TRUE (default), produces the diagnostic plot.
 #'
 #' @return A list containing:
 #' \describe{
-#'   \item{residuals}{The Cox-Snell residuals.}
-#'   \item{cumulative_hazard}{The fitted cumulative hazard object.}
-#'   \item{plot_data}{A data frame of residuals and estimated cumulative hazard.}
+#'   \item{residuals}{Cox-Snell residuals for observations retained in the
+#'     fit, in model-frame order, with identifiers when available. This is the
+#'     same convention for models fitted with `na.omit` and `na.exclude`.}
+#'   \item{cumulative_hazard}{A `survfit` object estimating the residual
+#'     cumulative hazard, accounting for censoring.}
+#'   \item{plot_data}{A data frame containing the residual time points and
+#'     estimated cumulative hazards used in the plot, including censoring times.}
+#' }
+#' @examples
+#' if (requireNamespace("survival", quietly = TRUE)) {
+#'   fit <- survival::coxph(survival::Surv(time, status == 2) ~ age + sex,
+#'                          data = survival::lung)
+#'   diagnostic <- cox_snell(fit, plot = FALSE)
+#'   head(diagnostic$plot_data)
 #' }
 #' @export
 cox_snell <- function(model, plot = TRUE) {
@@ -20,11 +36,19 @@ cox_snell <- function(model, plot = TRUE) {
     stop("model must be a coxph object.")
   }
   
-  response <- stats::model.response(stats::model.frame(model))
+  frame <- stats::model.frame(model)
+  response <- stats::model.response(frame)
   
   if (!inherits(response, "Surv") ||
       attr(response, "type") != "right") {
     stop("model must use a right-censored survival response.")
+  }
+
+  weights <- stats::model.weights(frame)
+  if ((!is.null(model$weights) && any(model$weights != 1)) ||
+      (!is.null(weights) && any(weights != 1))) {
+    stop("cox_snell currently supports only unweighted models or unit observation weights.",
+         call. = FALSE)
   }
   
   status <- response[, "status"]
@@ -33,7 +57,7 @@ cox_snell <- function(model, plot = TRUE) {
     stop("The model must contain at least one observed event.")
   }
   
-  martingale <- stats::residuals(model, type = "martingale")
+  martingale <- stats::residuals(model, type = "martingale", na.action = "na.omit")
   
   if (length(martingale) != length(status)) {
     stop("Could not match model residuals to the model response.")
