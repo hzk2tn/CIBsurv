@@ -254,30 +254,45 @@ test_that("conf_bands rejects invalid arguments", {
 
 test_that("conf_bands integrates with HW and EP methods", {
   
-  skip_if_not(exists("hall_wellner", mode = "function"),
-              "Hall-Wellner method is not yet implemented")
-  
-  skip_if_not(exists("equal_precision", mode = "function"),
-              "Equal precision method is not yet implemented")
-  
   fit <- survival::survfit(survival::Surv(time, status) ~ 1,
                            data = survival::lung)
   
   for (m in c("hall_wellner", "equal_precision")) {
+    
     for (tr in c("linear", "log_log", "arcsine")) {
       
       result <- conf_bands(fit, method = m, transform = tr, conf_level = 0.95,
                            time_range = c(100, 500))
       
       expect_equal(range(result$time), c(100, 500))
+      
       expect_true(all(is.finite(result$lower)))
       expect_true(all(is.finite(result$upper)))
+      
       expect_true(all(result$lower >= 0))
       expect_true(all(result$upper <= 1))
+      
       expect_true(all(result$lower <= result$estimate))
       expect_true(all(result$upper >= result$estimate))
+      
       expect_true(all(result$method == m))
       expect_true(all(result$transform == tr))
     }
+  }
+})
+
+test_that("higher confidence levels produce wider bands", {
+  
+  fit <- survival::survfit(survival::Surv(time, status) ~ 1,
+                           data = survival::lung)
+  
+  for (m in c("hall_wellner", "equal_precision")) {
+    
+    b95 <- conf_bands(fit, method = m, conf_level = 0.95, time_range = c(100, 500))
+    b975 <- conf_bands(fit, method = m, conf_level = 0.975, time_range = c(100, 500))
+    
+    expect_equal(b95$time, b975$time)
+    expect_true(all(b975$lower <= b95$lower))
+    expect_true(all(b975$upper >= b95$upper))
   }
 })
