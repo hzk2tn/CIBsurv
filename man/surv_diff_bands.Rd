@@ -60,6 +60,8 @@ This is a conservative Bonferroni construction rather than
 a direct two-sample Hall-Wellner or equal-precision band.
 The nominal coverage is subject to the asymptotic validity
 and numerical accuracy of the component bands.
+Since the component calibration supports levels through 0.999, the
+difference-band confidence level cannot exceed 0.998.
 
 The transformation is applied to each component survival
 band, not directly to the difference.

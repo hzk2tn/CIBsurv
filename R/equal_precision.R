@@ -3,8 +3,9 @@
 #' Compute the equal-precision half-width on the survival-probability scale.
 #' The critical value is calculated for the observed Greenwood time interval,
 #' and is numerically approximated so confidence levels need not be restricted
-#' to published tables. The deterministic Markov-chain quadrature has no
-#' rigorous numerical error bound.
+#' to published tables. A killed Ornstein-Uhlenbeck finite-difference
+#' calculation is checked by grid refinement; this is not a rigorous
+#' numerical error bound.
 #'
 #' @param s Survival probability estimates strictly between zero and one.
 #' @param sigma Greenwood standard errors of the log survival estimates.
@@ -28,62 +29,49 @@ equal_precision <- function(s, sigma, n, conf_level) {
   width
 }
 
-# On logit(a), B(a) / sqrt(a(1-a)) is a stationary Ornstein-Uhlenbeck
-# process with correlation exp(-|delta|/2). Approximate its continuous-time
-# boundary-crossing probability by a deterministic Markov-chain quadrature.
-# The discretization is intentionally internal and deterministic; it avoids
-# restricting users to the confidence levels and endpoint grids in EP tables.
+# The standardized Brownian bridge becomes a stationary OU process on the
+# logit time scale. Its exit probability is evaluated using the killed OU
+# generator and convergence-checked grid refinement.
 .band_ep_survival <- function(bound, span, nodes = 81L, steps = NULL) {
   if (!is.numeric(nodes) || length(nodes) != 1L || !is.finite(nodes) ||
-      nodes < 3 || nodes != floor(nodes)) {
-    stop("nodes must be an integer of at least 3.", call. = FALSE)
-  }
+      nodes < 3 || nodes != floor(nodes)) stop("nodes must be an integer of at least 3.")
   if (!is.null(steps) && (!is.numeric(steps) || length(steps) != 1L ||
-      !is.finite(steps) || steps < 1 || steps != floor(steps))) {
-    stop("steps must be a positive integer.", call. = FALSE)
-  }
-  if (span <= 1e-10) {
-    return(2 * stats::pnorm(bound) - 1)
-  }
-
-  if (is.null(steps)) steps <- max(40, min(600, ceiling(span * 40)))
-  steps <- as.integer(steps)
-  dt <- span / steps
-  rho <- exp(-dt / 2)
-  sd_step <- sqrt(-expm1(-dt))
-
-  x <- seq(-bound, bound, length.out = nodes)
-  edges <- c(-bound, (x[-1] + x[-nodes]) / 2, bound)
-  initial <- diff(stats::pnorm(edges))
-
-  transition <- matrix(0, nrow = nodes, ncol = nodes)
-  for (i in seq_len(nodes)) {
-    mean_i <- rho * x[i]
-    probability <- diff(stats::pnorm((edges - mean_i) / sd_step))
-
-    # A bridge correction accounts approximately for excursions across either
-    # boundary between adjacent grid points, which point-only monitoring misses.
-    stay <- 1 - exp(-2 * (bound - x[i]) * (bound - x) / sd_step^2) -
-      exp(-2 * (bound + x[i]) * (bound + x) / sd_step^2)
-    transition[i, ] <- probability * pmax(0, stay)
-  }
-
-  mass <- initial
-  for (i in seq_len(steps)) mass <- drop(mass %*% transition)
-  max(0, min(1, sum(mass)))
+      !is.finite(steps) || steps < 1 || steps != floor(steps))) stop("steps must be a positive integer.")
+  if (span == 0) return(2 * stats::pnorm(bound) - 1)
+  .band_ou_probability(bound, span, as.integer(nodes))
 }
 
-.band_ep_quantile <- function(a_lower, a_upper, conf_level, nodes = 81L, steps = NULL) {
+.band_ep_quantile <- function(a_lower, a_upper, conf_level, nodes = NULL, steps = NULL) {
+  if (!is.null(nodes) || !is.null(steps)) {
+    stop("manual grid settings are not supported for convergence-checked critical values.")
+  }
   if (!is.finite(a_lower) || !is.finite(a_upper) ||
       a_lower <= 0 || a_upper >= 1 || a_lower > a_upper) {
-    stop("the equal-precision time range must lie strictly inside (0, 1).", call. = FALSE)
+    stop("the equal-precision time range must lie strictly inside (0, 1).")
   }
-
+  .band_numerical_level(conf_level)
   span <- stats::qlogis(a_upper) - stats::qlogis(a_lower)
-  if (span <= 1e-10) return(stats::qnorm((1 + conf_level) / 2))
-
-  objective <- function(bound) {
-    .band_ep_survival(bound, span, nodes = nodes, steps = steps) - conf_level
+  if (!is.finite(span) || span > 20) stop("equal-precision Greenwood span exceeds the validated numerical range (20).")
+  point <- stats::qnorm((1 + conf_level) / 2)
+  if (span == 0) return(point)
+  # OU_t = exp(-t/2) (OU_0 + W(exp(t)-1)); reflection bounds
+  # provide a small-interval bracket without a spatial-grid approximation.
+  eps <- 4 * stats::pnorm(-7)
+  if (conf_level + eps < 1 && span < 1) {
+    upper <- stats::qnorm((1 + conf_level + eps) / 2) + 7 * sqrt(expm1(span))
+    if (upper - point <= 2 * .band_accuracy) return((upper + point) / 2)
   }
-  stats::uniroot(objective, interval = c(1e-5, 12), tol = 2e-5)$root
+  solve <- function(n) {
+    stats::uniroot(function(x) .band_ou_probability(x, span, n) - conf_level,
+                   c(max(1e-5, point * .9), 8), tol = 2e-6)$root
+  }
+  # Second-order extrapolation is itself checked on successive grids.
+  q1 <- solve(60L); q2 <- solve(120L); q3 <- solve(240L)
+  e1 <- q2 + (q2 - q1) / 3; e2 <- q3 + (q3 - q2) / 3
+  if (abs(e2 - e1) <= .band_accuracy / 2) return(e2)
+  q4 <- solve(480L); e3 <- q4 + (q4 - q3) / 3
+  if (abs(e3 - e2) <= .band_accuracy / 2) return(e3)
+  q5 <- solve(960L); e4 <- q5 + (q5 - q4) / 3
+  if (abs(e4 - e3) <= .band_accuracy / 2) return(e4)
+  stop("equal-precision critical value did not converge to the numerical accuracy target; choose a less narrow or less extreme interval.", call. = FALSE)
 }

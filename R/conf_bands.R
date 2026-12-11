@@ -250,9 +250,13 @@
 #' regression-based survival fits are not supported.
 #'
 #' The methods assume independent subjects and independent
-#' right censoring. Coverage is asymptotic, and critical values
-#' for restricted intervals are numerically approximated
-#' without a rigorous numerical error bound.
+#' right censoring. Coverage is asymptotic. Restricted-interval critical values
+#' are computed from Brownian-bridge laws by numerical quadrature or a
+#' finite-difference calculation. Calibration supports confidence levels from
+#' 0.01 through 0.999; equal-precision logit Greenwood spans above 20 are not
+#' supported. The routines target an empirical absolute critical-value accuracy
+#' of 0.0002 using refinement checks and reject unresolved cases, including
+#' some very narrow intervals. Refinement is not a rigorous error bound.
 #'
 #' @references
 #' Hall, W. J. and Wellner, J. A. (1980).

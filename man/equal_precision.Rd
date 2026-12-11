@@ -22,8 +22,9 @@ A numeric vector of half-widths on the survival-probability scale.
 Compute the equal-precision half-width on the survival-probability scale.
 The critical value is calculated for the observed Greenwood time interval,
 and is numerically approximated so confidence levels need not be restricted
-to published tables. The deterministic Markov-chain quadrature has no
-rigorous numerical error bound.
+to published tables. A killed Ornstein-Uhlenbeck finite-difference
+calculation is checked by grid refinement; this is not a rigorous
+numerical error bound.
 }
 \references{
 Nair, V. N. (1984). Confidence bands for survival functions

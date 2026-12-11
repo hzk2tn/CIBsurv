@@ -3,8 +3,9 @@
 #' Compute the Hall-Wellner half-width on the survival-probability scale.
 #' The critical value is computed for the Greenwood time interval covered by
 #' the band, matching the restricted-interval Hall-Wellner definition. For a
-#' restricted interval it is numerically approximated by deterministic
-#' Markov-chain quadrature; the approximation has no rigorous error bound.
+#' restricted interval it is numerically evaluated using a reflected killed
+#' Brownian transition density and conditional quadrature. The refinement
+#' check is not a rigorous numerical error bound.
 #'
 #' @param s Survival probability estimates strictly between zero and one.
 #' @param sigma Greenwood standard errors of the log survival estimates.
@@ -74,77 +75,68 @@ hall_wellner <- function(s, sigma, n, conf_level) {
   )$root
 }
 
-# CDF of sup |B(u)| on a restricted interval [a_lower, a_upper]. The process
-# is Markov between grid points; a Brownian-bridge crossing correction reduces
-# the discretization error from monitoring only those grid points.
+# The survival probability is calculated from the exact reflected, killed
+# Brownian transition density and conditional endpoint quadrature.
 .band_hw_survival <- function(bound, a_lower, a_upper, nodes = 81L, steps = NULL) {
   if (!is.numeric(nodes) || length(nodes) != 1L || !is.finite(nodes) ||
-      nodes < 3 || nodes != floor(nodes)) {
-    stop("nodes must be an integer of at least 3.", call. = FALSE)
-  }
+      nodes < 3 || nodes != floor(nodes)) stop("nodes must be an integer of at least 3.")
   if (!is.null(steps) && (!is.numeric(steps) || length(steps) != 1L ||
-      !is.finite(steps) || steps < 1 || steps != floor(steps))) {
-    stop("steps must be a positive integer.", call. = FALSE)
-  }
+      !is.finite(steps) || steps < 1 || steps != floor(steps))) stop("steps must be a positive integer.")
   if (a_lower == 0 && a_upper == 1) return(.band_kolmogorov_cdf(bound))
-  if (a_lower == a_upper && a_lower %in% c(0, 1)) return(1)
-
-  # The fitted-curve path supplies strict interior endpoints. Clipping here
-  # also lets direct use cover an interval that starts at 0 or ends at 1.
-  a_lower <- max(a_lower, 1e-10)
-  a_upper <- min(a_upper, 1 - 1e-10)
-  logit_lower <- stats::qlogis(a_lower)
-  logit_upper <- stats::qlogis(a_upper)
-  span <- logit_upper - logit_lower
-  if (span <= 1e-10) {
-    variance <- a_lower * (1 - a_lower)
-    return(2 * stats::pnorm(bound / sqrt(variance)) - 1)
+  if (a_lower == a_upper) {
+    if (a_lower %in% c(0, 1)) return(1)
+    return(2 * stats::pnorm(bound / sqrt(a_lower * (1 - a_lower))) - 1)
   }
-
-  if (is.null(steps)) steps <- max(40, min(600, ceiling(span * 40)))
-  steps <- as.integer(steps)
-  u <- stats::plogis(seq(logit_lower, logit_upper, length.out = steps + 1L))
-  x <- seq(-bound, bound, length.out = nodes)
-  edges <- c(-bound, (x[-1] + x[-nodes]) / 2, bound)
-  initial_sd <- sqrt(a_lower * (1 - a_lower))
-  mass <- diff(stats::pnorm(edges / initial_sd))
-
-  for (k in seq_len(steps)) {
-    left <- u[k]
-    right <- u[k + 1L]
-    du <- right - left
-    rho <- (1 - right) / (1 - left)
-    sd_step <- sqrt(du * (1 - right) / (1 - left))
-
-    transition <- matrix(0, nrow = nodes, ncol = nodes)
-    for (i in seq_len(nodes)) {
-      mean_i <- rho * x[i]
-      probability <- diff(stats::pnorm((edges - mean_i) / sd_step))
-      stay <- 1 - exp(-2 * (bound - x[i]) * (bound - x) / du) -
-        exp(-2 * (bound + x[i]) * (bound + x) / du)
-      transition[i, ] <- probability * pmax(0, stay)
-    }
-    mass <- drop(mass %*% transition)
+  if (a_lower > 1 - a_upper) {
+    old <- a_lower; a_lower <- 1 - a_upper; a_upper <- 1 - old
   }
-
-  max(0, min(1, sum(mass)))
+  .band_hw_conditional_probability(bound, a_lower, a_upper, as.integer(nodes))
 }
 
-.band_hw_quantile <- function(a_lower, a_upper, conf_level, nodes = 81L, steps = NULL) {
+.band_hw_quantile <- function(a_lower, a_upper, conf_level, nodes = NULL, steps = NULL) {
+  if (!is.null(nodes) || !is.null(steps)) {
+    stop("manual grid settings are not supported for convergence-checked critical values.")
+  }
   if (!is.finite(a_lower) || !is.finite(a_upper) ||
       a_lower < 0 || a_upper > 1 || a_lower > a_upper) {
-    stop("the Hall-Wellner time range must lie in [0, 1].", call. = FALSE)
+    stop("the Hall-Wellner time range must lie in [0, 1].")
   }
-  if (a_lower == 0 && a_upper == 1) {
-    return(.band_kolmogorov_quantile(conf_level))
-  }
+  .band_numerical_level(conf_level)
+  if (a_lower == 0 && a_upper == 1) return(.band_kolmogorov_quantile(conf_level))
   if (a_lower == a_upper) {
     if (a_lower %in% c(0, 1)) return(0)
     return(sqrt(a_lower * (1 - a_lower)) * stats::qnorm((1 + conf_level) / 2))
   }
-
-  objective <- function(bound) {
-    .band_hw_survival(bound, a_lower, a_upper, nodes = nodes, steps = steps) - conf_level
+  if (a_lower > 1 - a_upper) {
+    old <- a_lower; a_lower <- 1 - a_upper; a_upper <- 1 - old
   }
-  stats::uniroot(objective, interval = c(1e-5, 8), tol = 2e-5)$root
+  dt <- a_upper - a_lower
+  point <- stats::qnorm((1 + conf_level) / 2) *
+    sqrt(max(a_lower * (1 - a_lower), a_upper * (1 - a_upper)))
+  # The bridge conditional on B(a) is a scaled time-changed Brownian motion.
+  # A reflection bound brackets very short intervals around the point limit.
+  eps <- 4 * stats::pnorm(-7)
+  if (a_upper < 1 && conf_level + eps < 1) {
+    upper <- stats::qnorm((1 + conf_level + eps) / 2) * sqrt(a_lower * (1 - a_lower)) +
+      7 * sqrt(dt * (1 - a_lower) / (1 - a_upper))
+    if (upper >= point && upper - point <= 2 * .band_accuracy) return((point + upper) / 2)
+  }
+  if (dt < 1e-12) stop("Hall-Wellner interval is too narrow for reliable numerical calibration.")
+  solve <- function(n) {
+    f <- function(x) .band_hw_conditional_probability(x, a_lower, a_upper, n) - conf_level
+    lo <- max(1e-8, point * .99); hi <- max(2 * lo, 1e-6)
+    while (f(hi) < 0 && hi < 4) hi <- hi * 1.5
+    stats::uniroot(f, c(lo, hi), tol = 2e-6)$root
+  }
+  required <- ceiling(sqrt(8 * max(point, 1e-6) / sqrt(dt)))
+  grids <- c(40L, 80L, 160L, 320L, 640L)
+  if (required > max(grids)) stop("Hall-Wellner interval is too narrow for reliable numerical calibration.", call. = FALSE)
+  previous <- NULL
+  for (n in grids) {
+    current <- tryCatch(solve(n), error = function(e) NA_real_)
+    if (!is.null(previous) && n >= required && is.finite(current) && is.finite(previous) &&
+        abs(current - previous) <= .band_accuracy / 2) return(current)
+    previous <- current
+  }
+  stop("Hall-Wellner critical value did not converge to the numerical accuracy target; choose a less extreme interval.", call. = FALSE)
 }

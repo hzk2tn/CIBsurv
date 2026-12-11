@@ -22,8 +22,9 @@ A numeric vector of half-widths on the survival-probability scale.
 Compute the Hall-Wellner half-width on the survival-probability scale.
 The critical value is computed for the Greenwood time interval covered by
 the band, matching the restricted-interval Hall-Wellner definition. For a
-restricted interval it is numerically approximated by deterministic
-Markov-chain quadrature; the approximation has no rigorous error bound.
+restricted interval it is numerically evaluated using a reflected killed
+Brownian transition density and conditional quadrature. The refinement
+check is not a rigorous numerical error bound.
 }
 \references{
 Hall, W. J. and Wellner, J. A. (1980). Confidence bands for a
