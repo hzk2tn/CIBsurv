@@ -98,14 +98,15 @@ test_that("the confidence level and method are read from columns or attributes",
   })
 })
 
-test_that("rows are sorted and missing limits are removed with a warning", {
+test_that("rows are sorted and missing limits are retained as gaps", {
   b <- band_df()
   b <- b[c(3, 1, 4, 2), ]
   b$upper[1] <- NA
   with_null_device(
-    expect_warning(res <- plot_bands(b), "removed 1 row with missing limits")
+    expect_warning(res <- plot_bands(b), "1 row with missing limits create gaps")
   )
-  expect_equal(res$time, c(0, 1, 3))
+  expect_equal(res$time, c(0, 1, 2, 3))
+  expect_true(is.na(res$upper[3]))
 })
 
 test_that("display options run for bands with and without estimates", {
@@ -151,6 +152,8 @@ test_that("invalid inputs give clear errors", {
     expect_error(plot_bands(crossed), "lower limit above its upper limit")
     empty <- band_df()
     empty$lower <- NA_real_
+    expect_no_error(suppressWarnings(plot_bands(empty)))
+    empty$estimate <- NA_real_
     expect_error(suppressWarnings(plot_bands(empty)), "no rows")
     expect_error(plot_bands(band_df(), alpha = -1), "alpha")
     expect_error(plot_bands(band_df(), fill = "no"), "fill must be TRUE or FALSE")

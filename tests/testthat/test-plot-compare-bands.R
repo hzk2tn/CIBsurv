@@ -91,14 +91,15 @@ test_that("a survfit reference curve is accepted", {
                                 "survfit object"))
 })
 
-test_that("rows are sorted and missing limits are removed with a warning", {
+test_that("rows are sorted and missing limits are retained as gaps", {
   b <- band_df()
   b <- b[c(3, 1, 4, 2), ]
   b$lower[2] <- NA
   with_null_device(
-    expect_warning(res <- plot_compare_bands(list(b)), "removed 1 row with missing limits")
+    expect_warning(res <- plot_compare_bands(list(b)), "1 row with missing limits create gaps")
   )
-  expect_equal(res$time, c(1, 2, 3))
+  expect_equal(res$time, c(0, 1, 2, 3))
+  expect_true(is.na(res$lower[1]))
 })
 
 test_that("display options run for bands with and without estimates", {
@@ -156,6 +157,8 @@ test_that("invalid inputs give clear errors", {
     expect_error(plot_compare_bands(list(crossed)), "lower limit above its upper limit")
     empty <- band_df()
     empty$upper <- NA_real_
+    expect_no_error(suppressWarnings(plot_compare_bands(list(empty))))
+    empty$estimate <- NA_real_
     expect_error(suppressWarnings(plot_compare_bands(list(empty))), "no rows")
     expect_error(plot_compare_bands(list(band_df(), band_df()), labels = "only one"),
                  "2 unique")

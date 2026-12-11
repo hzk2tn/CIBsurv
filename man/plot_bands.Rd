@@ -19,6 +19,7 @@ plot_bands(
   xlab = "Time",
   ylab = NULL,
   main = NULL,
+  outcome = c("auto", "survival", "difference"),
   ...
 )
 }
@@ -62,10 +63,14 @@ or the range of the plotted values otherwise (for example, for a band for
 a difference between survival curves).}
 
 \item{xlab, ylab, main}{Axis labels and title. \code{ylab} defaults to
-\code{"Survival probability"}, or \code{"Difference in survival"} when any plotted
-value is negative. \code{main} defaults to a title naming the confidence level
+\code{"Survival probability"}, or \code{"Difference in survival"} for a difference.
+\code{main} defaults to a title naming the confidence level
 when it is recorded in \code{band}, with the method, when recorded, shown
 underneath (see Details).}
+
+\item{outcome}{\code{"auto"} (default) detects package difference metadata or
+negative values. Use \code{"difference"} or \code{"survival"} to override this for
+ambiguous user-supplied data.}
 
 \item{...}{Further graphical parameters passed to \code{\link[graphics:plot]{graphics::plot()}} when
 the plotting region is set up, such as \code{las} or \code{cex.axis}.}
@@ -87,19 +92,21 @@ interpolated, or extrapolated, and it is drawn only over its own range of
 \code{time} values. With \code{step = TRUE}, the limits at a given time are held
 constant until the next time in the band, as for the Kaplan-Meier
 estimator. For intervals evaluated at only a few selected times, coverage
-is guaranteed only at those times and the step display between them is a
-visual aid.
+is assessed only at those times and the step display between them is a
+visual aid. Pointwise intervals, simultaneous finite-grid intervals, and
+continuous-interval bands have different coverage interpretations; their
+coverage is generally approximate and depends on the inference method.
 
 The confidence level and method used in the default title and legend are
 read from \code{conf_level} and \code{method} columns when they are constant, or
 otherwise from the \code{conf_level} and \code{method} entries of a \code{"ci"}
 attribute.
 
-Rows with a missing \code{lower} or \code{upper} limit (for example, where an
-interval function could not produce a valid interval) are removed with a
-warning. Rows are sorted by time before plotting. An error is raised if a
-group has no usable rows, contains non-finite times, or has a lower limit
-above its upper limit.
+Missing limits create gaps in the band, with a warning; finite estimates
+remain visible independently. Missing estimates also create gaps in the
+estimate curve. Rows, including missing values, are returned in time order.
+Infinite limits or estimates are rejected, as are non-finite times and
+lower limits above upper limits.
 
 The function uses base graphics and does not change the graphical
 parameters set by \code{\link[graphics:par]{graphics::par()}}.

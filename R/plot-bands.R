@@ -33,10 +33,13 @@
 #'   or the range of the plotted values otherwise (for example, for a band for
 #'   a difference between survival curves).
 #' @param xlab,ylab,main Axis labels and title. `ylab` defaults to
-#'   `"Survival probability"`, or `"Difference in survival"` when any plotted
-#'   value is negative. `main` defaults to a title naming the confidence level
+#'   `"Survival probability"`, or `"Difference in survival"` for a difference.
+#'   `main` defaults to a title naming the confidence level
 #'   when it is recorded in `band`, with the method, when recorded, shown
 #'   underneath (see Details).
+#' @param outcome `"auto"` (default) detects package difference metadata or
+#'   negative values. Use `"difference"` or `"survival"` to override this for
+#'   ambiguous user-supplied data.
 #' @param ... Further graphical parameters passed to [graphics::plot()] when
 #'   the plotting region is set up, such as `las` or `cex.axis`.
 #'
@@ -51,19 +54,21 @@
 #' `time` values. With `step = TRUE`, the limits at a given time are held
 #' constant until the next time in the band, as for the Kaplan-Meier
 #' estimator. For intervals evaluated at only a few selected times, coverage
-#' is guaranteed only at those times and the step display between them is a
-#' visual aid.
+#' is assessed only at those times and the step display between them is a
+#' visual aid. Pointwise intervals, simultaneous finite-grid intervals, and
+#' continuous-interval bands have different coverage interpretations; their
+#' coverage is generally approximate and depends on the inference method.
 #'
 #' The confidence level and method used in the default title and legend are
 #' read from `conf_level` and `method` columns when they are constant, or
 #' otherwise from the `conf_level` and `method` entries of a `"ci"`
 #' attribute.
 #'
-#' Rows with a missing `lower` or `upper` limit (for example, where an
-#' interval function could not produce a valid interval) are removed with a
-#' warning. Rows are sorted by time before plotting. An error is raised if a
-#' group has no usable rows, contains non-finite times, or has a lower limit
-#' above its upper limit.
+#' Missing limits create gaps in the band, with a warning; finite estimates
+#' remain visible independently. Missing estimates also create gaps in the
+#' estimate curve. Rows, including missing values, are returned in time order.
+#' Infinite limits or estimates are rejected, as are non-finite times and
+#' lower limits above upper limits.
 #'
 #' The function uses base graphics and does not change the graphical
 #' parameters set by [graphics::par()].
@@ -90,7 +95,8 @@
 plot_bands <- function(band, fit = NULL, col = NULL, fill = TRUE, alpha = 0.25,
                        step = TRUE, show_estimate = TRUE, show_censor = TRUE,
                        legend = "topright", xlim = NULL, ylim = NULL,
-                       xlab = "Time", ylab = NULL, main = NULL, ...) {
+                       xlab = "Time", ylab = NULL, main = NULL,
+                       outcome = c("auto", "survival", "difference"), ...) {
   .pb_check_flag(fill, "fill")
   .pb_check_flag(step, "step")
   .pb_check_flag(show_estimate, "show_estimate")
@@ -143,16 +149,16 @@ plot_bands <- function(band, fit = NULL, col = NULL, fill = TRUE, alpha = 0.25,
     all_y <- c(all_y, curve$surv)
   }
   all_y <- all_y[is.finite(all_y)]
-  probability_scale <- all(all_y >= 0 & all_y <= 1)
+  outcome <- .viz_outcome(list(band), outcome, all_y)
   if (is.null(xlim)) xlim <- range(all_time)
-  if (is.null(ylim)) ylim <- if (probability_scale) c(0, 1) else range(all_y)
+  if (is.null(ylim)) ylim <- if (outcome == "survival") c(0, 1) else range(c(0, all_y))
   if (is.null(ylab)) {
-    ylab <- if (any(all_y < 0)) "Difference in survival" else "Survival probability"
+    ylab <- if (outcome == "difference") "Difference in survival" else "Survival probability"
   }
   band_label <- .pb_band_label(info)
   default_main <- is.null(main)
   if (default_main) {
-    main <- paste(if (any(all_y < 0)) "Survival difference with" else "Survival estimate with",
+    main <- paste(if (outcome == "difference") "Survival difference with" else "Survival estimate with",
                   tolower(band_label))
   }
 
@@ -161,24 +167,16 @@ plot_bands <- function(band, fit = NULL, col = NULL, fill = TRUE, alpha = 0.25,
   if (default_main && !is.null(info$method)) {
     graphics::mtext(info$method, side = 3, line = 0.4, cex = 0.8)
   }
-  if (!probability_scale && ylim[1] < 0 && ylim[2] > 0) {
+  if (outcome == "difference" && ylim[1] <= 0 && ylim[2] >= 0) {
     graphics::abline(h = 0, col = "grey60", lty = 3)
   }
 
   for (i in seq_len(k)) {
     g <- groups[[i]]
-    up <- .pb_path(g$time, g$upper, step)
-    lo <- .pb_path(g$time, g$lower, step)
-    if (fill) {
-      graphics::polygon(c(up$x, rev(lo$x)), c(up$y, rev(lo$y)),
-                        col = fill_col[i], border = NA)
-    }
-    graphics::lines(up$x, up$y, col = col[i], lty = 2)
-    graphics::lines(lo$x, lo$y, col = col[i], lty = 2)
+    geometry <- .viz_band_geometry(g$time, g$lower, g$upper, step)
+    .viz_draw_band(geometry, col[i], 2, fill, fill_col[i])
     if (draw_own[i]) {
-      keep <- !is.na(g$estimate)
-      p <- .pb_path(g$time[keep], g$estimate[keep], step)
-      graphics::lines(p$x, p$y, col = col[i], lwd = 2)
+      .viz_draw_estimate(.viz_estimate_geometry(g$time, g$estimate, step), col[i])
     }
   }
   if (draw_fit) {
@@ -289,17 +287,19 @@ plot_bands <- function(band, fit = NULL, col = NULL, fill = TRUE, alpha = 0.25,
   }
   b <- data.frame(time = as.numeric(b$time), estimate = as.numeric(estimate),
                   lower = as.numeric(b$lower), upper = as.numeric(b$upper))
+  if (any(is.infinite(b$lower) | is.infinite(b$upper) | is.infinite(b$estimate))) {
+    stop(sprintf("group \"%s\" has infinite limits or estimates", label), call. = FALSE)
+  }
   incomplete <- is.na(b$lower) | is.na(b$upper)
   if (any(incomplete)) {
-    warning(sprintf("removed %d row%s with missing limits from group \"%s\"",
+    warning(sprintf("%d row%s with missing limits create gaps in group \"%s\"",
                     sum(incomplete), if (sum(incomplete) > 1L) "s" else "", label),
             call. = FALSE)
-    b <- b[!incomplete, , drop = FALSE]
   }
-  if (nrow(b) == 0L) {
-    stop(sprintf("group \"%s\" has no rows with both limits available", label), call. = FALSE)
+  if (nrow(b) == 0L || (all(incomplete) && all(is.na(b$estimate)))) {
+    stop(sprintf("group \"%s\" has no rows with limits or estimates available", label), call. = FALSE)
   }
-  if (any(b$lower > b$upper + sqrt(.Machine$double.eps))) {
+  if (any(b$lower > b$upper + sqrt(.Machine$double.eps), na.rm = TRUE)) {
     stop(sprintf("group \"%s\" has a lower limit above its upper limit", label), call. = FALSE)
   }
   b <- b[order(b$time), , drop = FALSE]
@@ -320,7 +320,5 @@ plot_bands <- function(band, fit = NULL, col = NULL, fill = TRUE, alpha = 0.25,
 
 # Coordinates of a right-continuous step function (or a polyline).
 .pb_path <- function(time, value, step) {
-  if (!step || length(time) < 2L) return(list(x = time, y = value))
-  m <- length(time)
-  list(x = rep(time, each = 2L)[-1L], y = rep(value, each = 2L)[-(2L * m)])
+  .viz_path(time, value, step)
 }

@@ -20,6 +20,7 @@ plot_compare_bands(
   xlab = "Time",
   ylab = NULL,
   main = "Comparison of confidence bands",
+  outcome = c("auto", "survival", "difference"),
   ...
 )
 }
@@ -62,8 +63,8 @@ successive points are joined by straight lines.}
 
 \item{show_estimate}{Logical; draw the point estimate(s)? If every band
 carries the same estimate (as when several methods are applied to one
-Kaplan-Meier curve), it is drawn once in black; otherwise each band's
-estimate is drawn in that band's colour.}
+Kaplan-Meier curve) on the same time grid, it is drawn once in black;
+otherwise each estimate is drawn on its own supported time range.}
 
 \item{legend}{Legend position passed to \code{\link[graphics:legend]{graphics::legend()}}, such as
 \code{"topright"} or \code{"bottomleft"}, or \code{NULL} to omit the legend.}
@@ -74,8 +75,11 @@ or the range of the plotted values otherwise (for example, for bands for
 a difference between survival curves).}
 
 \item{xlab, ylab, main}{Axis labels and title. \code{ylab} defaults to
-\code{"Survival probability"}, or \code{"Difference in survival"} when any plotted
-value is negative.}
+\code{"Survival probability"}, or \code{"Difference in survival"} for a difference.}
+
+\item{outcome}{\code{"auto"} (default) detects package difference metadata or
+negative values. Use \code{"difference"} or \code{"survival"} to override this for
+ambiguous user-supplied data.}
 
 \item{...}{Further graphical parameters passed to \code{\link[graphics:plot]{graphics::plot()}} when
 the plotting region is set up, such as \code{las} or \code{cex.axis}.}
@@ -105,15 +109,19 @@ function does not check that they do.
 With \code{step = TRUE}, the limits at a given time are held constant until the
 next time in that band, as for the Kaplan-Meier estimator. For results
 evaluated only at a few selected times (pointwise or simultaneous
-intervals at \code{times}), coverage is guaranteed only at those times; the
+intervals at \code{times}), coverage is assessed only at those times; the
 step display between them is a visual aid, and \code{\link[graphics:segments]{graphics::segments()}}-style
 displays such as \code{plot_simultaneous_ci()} may be more appropriate.
+Pointwise intervals, finite-grid simultaneous intervals, and continuous
+bands have different coverage interpretations; coverage is generally
+approximate and depends on the inference method.
 
-Rows with a missing \code{lower} or \code{upper} limit (for example, where an
-interval function could not produce a valid interval) are removed with a
-warning. Rows are sorted by time before plotting. An error is raised if a
-band has no usable rows, contains non-finite times, or has a lower limit
-above its upper limit.
+Missing limits create gaps in the corresponding band, with a warning;
+finite estimates remain visible independently. Missing estimates create
+gaps in their curves. Rows, including missing values, are returned in time
+order. Infinite limits or estimates are rejected, as are non-finite times
+and lower limits above upper limits. Estimates on different grids are drawn
+separately over their own ranges, without extrapolation.
 
 The function uses base graphics and does not change the graphical
 parameters set by \code{\link[graphics:par]{graphics::par()}}.

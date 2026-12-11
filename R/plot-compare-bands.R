@@ -35,8 +35,8 @@
 #'   successive points are joined by straight lines.
 #' @param show_estimate Logical; draw the point estimate(s)? If every band
 #'   carries the same estimate (as when several methods are applied to one
-#'   Kaplan-Meier curve), it is drawn once in black; otherwise each band's
-#'   estimate is drawn in that band's colour.
+#'   Kaplan-Meier curve) on the same time grid, it is drawn once in black;
+#'   otherwise each estimate is drawn on its own supported time range.
 #' @param legend Legend position passed to [graphics::legend()], such as
 #'   `"topright"` or `"bottomleft"`, or `NULL` to omit the legend.
 #' @param xlim,ylim Optional axis limits. By default `xlim` spans the plotted
@@ -44,8 +44,10 @@
 #'   or the range of the plotted values otherwise (for example, for bands for
 #'   a difference between survival curves).
 #' @param xlab,ylab,main Axis labels and title. `ylab` defaults to
-#'   `"Survival probability"`, or `"Difference in survival"` when any plotted
-#'   value is negative.
+#'   `"Survival probability"`, or `"Difference in survival"` for a difference.
+#' @param outcome `"auto"` (default) detects package difference metadata or
+#'   negative values. Use `"difference"` or `"survival"` to override this for
+#'   ambiguous user-supplied data.
 #' @param ... Further graphical parameters passed to [graphics::plot()] when
 #'   the plotting region is set up, such as `las` or `cex.axis`.
 #'
@@ -67,15 +69,19 @@
 #' With `step = TRUE`, the limits at a given time are held constant until the
 #' next time in that band, as for the Kaplan-Meier estimator. For results
 #' evaluated only at a few selected times (pointwise or simultaneous
-#' intervals at `times`), coverage is guaranteed only at those times; the
+#' intervals at `times`), coverage is assessed only at those times; the
 #' step display between them is a visual aid, and [graphics::segments()]-style
 #' displays such as `plot_simultaneous_ci()` may be more appropriate.
+#' Pointwise intervals, finite-grid simultaneous intervals, and continuous
+#' bands have different coverage interpretations; coverage is generally
+#' approximate and depends on the inference method.
 #'
-#' Rows with a missing `lower` or `upper` limit (for example, where an
-#' interval function could not produce a valid interval) are removed with a
-#' warning. Rows are sorted by time before plotting. An error is raised if a
-#' band has no usable rows, contains non-finite times, or has a lower limit
-#' above its upper limit.
+#' Missing limits create gaps in the corresponding band, with a warning;
+#' finite estimates remain visible independently. Missing estimates create
+#' gaps in their curves. Rows, including missing values, are returned in time
+#' order. Infinite limits or estimates are rejected, as are non-finite times
+#' and lower limits above upper limits. Estimates on different grids are drawn
+#' separately over their own ranges, without extrapolation.
 #'
 #' The function uses base graphics and does not change the graphical
 #' parameters set by [graphics::par()].
@@ -100,7 +106,8 @@ plot_compare_bands <- function(bands, labels = NULL, fit = NULL, col = NULL,
                                step = TRUE, show_estimate = TRUE,
                                legend = "topright", xlim = NULL, ylim = NULL,
                                xlab = "Time", ylab = NULL,
-                               main = "Comparison of confidence bands", ...) {
+                               main = "Comparison of confidence bands",
+                               outcome = c("auto", "survival", "difference"), ...) {
   .pcb_check_flag(fill, "fill")
   .pcb_check_flag(step, "step")
   .pcb_check_flag(show_estimate, "show_estimate")
@@ -113,6 +120,7 @@ plot_compare_bands <- function(bands, labels = NULL, fit = NULL, col = NULL,
   }
 
   bands <- .pcb_as_list(bands)
+  source_bands <- bands
   k <- length(bands)
   labels <- .pcb_labels(bands, labels)
   bands <- Map(.pcb_clean_band, bands, labels)
@@ -128,7 +136,7 @@ plot_compare_bands <- function(bands, labels = NULL, fit = NULL, col = NULL,
     "none"
   } else if (!is.null(curve)) {
     "fit"
-  } else if (all(has_estimate) && .pcb_common_estimate(bands)) {
+  } else if (all(has_estimate) && .pcb_same_grid(bands) && .pcb_common_estimate(bands)) {
     "common"
   } else if (any(has_estimate)) {
     "each"
@@ -147,16 +155,16 @@ plot_compare_bands <- function(bands, labels = NULL, fit = NULL, col = NULL,
     all_y <- c(all_y, curve$surv)
   }
   all_y <- all_y[is.finite(all_y)]
-  probability_scale <- all(all_y >= 0 & all_y <= 1)
+  outcome <- .viz_outcome(source_bands, outcome, all_y)
   if (is.null(xlim)) xlim <- range(all_time)
-  if (is.null(ylim)) ylim <- if (probability_scale) c(0, 1) else range(all_y)
+  if (is.null(ylim)) ylim <- if (outcome == "survival") c(0, 1) else range(c(0, all_y))
   if (is.null(ylab)) {
-    ylab <- if (any(all_y < 0)) "Difference in survival" else "Survival probability"
+    ylab <- if (outcome == "difference") "Difference in survival" else "Survival probability"
   }
 
   graphics::plot(NA, xlim = xlim, ylim = ylim, xlab = xlab, ylab = ylab,
                  main = main, ...)
-  if (!probability_scale && ylim[1] < 0 && ylim[2] > 0) {
+  if (outcome == "difference" && ylim[1] <= 0 && ylim[2] >= 0) {
     graphics::abline(h = 0, col = "grey60", lty = 3)
   }
 
@@ -164,27 +172,22 @@ plot_compare_bands <- function(bands, labels = NULL, fit = NULL, col = NULL,
   if (fill) {
     for (i in seq_len(k)) {
       b <- bands[[i]]
-      up <- .pcb_path(b$time, b$upper, step)
-      lo <- .pcb_path(b$time, b$lower, step)
-      graphics::polygon(c(up$x, rev(lo$x)), c(up$y, rev(lo$y)),
-                        col = fill_col[i], border = NA)
+      geometry <- .viz_band_geometry(b$time, b$lower, b$upper, step)
+      for (g in geometry) if (!g$singleton) {
+        graphics::polygon(g$polygon$x, g$polygon$y, col = fill_col[i], border = NA)
+      }
     }
   }
   for (i in seq_len(k)) {
     b <- bands[[i]]
-    for (limit in list(b$lower, b$upper)) {
-      p <- .pcb_path(b$time, limit, step)
-      graphics::lines(p$x, p$y, col = col[i], lty = lty[i])
-    }
+    .viz_draw_band(.viz_band_geometry(b$time, b$lower, b$upper, step),
+                   col[i], lty[i], FALSE, fill_col[i])
     if (estimate_mode == "each" && has_estimate[i]) {
-      keep <- !is.na(b$estimate)
-      p <- .pcb_path(b$time[keep], b$estimate[keep], step)
-      graphics::lines(p$x, p$y, col = col[i], lwd = 2)
+      .viz_draw_estimate(.viz_estimate_geometry(b$time, b$estimate, step), col[i])
     }
   }
   if (estimate_mode == "common") {
-    p <- .pcb_path(bands[[1]]$time, bands[[1]]$estimate, step)
-    graphics::lines(p$x, p$y, col = "black", lwd = 2)
+    .viz_draw_estimate(.viz_estimate_geometry(bands[[1]]$time, bands[[1]]$estimate, step), "black")
   } else if (estimate_mode == "fit") {
     p <- .pcb_path(curve$time, curve$surv, step = TRUE)
     graphics::lines(p$x, p$y, col = "black", lwd = 2)
@@ -297,17 +300,19 @@ plot_compare_bands <- function(bands, labels = NULL, fit = NULL, col = NULL,
   }
   b <- data.frame(time = as.numeric(b$time), estimate = as.numeric(estimate),
                   lower = as.numeric(b$lower), upper = as.numeric(b$upper))
+  if (any(is.infinite(b$lower) | is.infinite(b$upper) | is.infinite(b$estimate))) {
+    stop(sprintf("band \"%s\" has infinite limits or estimates", label), call. = FALSE)
+  }
   incomplete <- is.na(b$lower) | is.na(b$upper)
   if (any(incomplete)) {
-    warning(sprintf("removed %d row%s with missing limits from band \"%s\"",
+    warning(sprintf("%d row%s with missing limits create gaps in band \"%s\"",
                     sum(incomplete), if (sum(incomplete) > 1L) "s" else "", label),
             call. = FALSE)
-    b <- b[!incomplete, , drop = FALSE]
   }
-  if (nrow(b) == 0L) {
-    stop(sprintf("band \"%s\" has no rows with both limits available", label), call. = FALSE)
+  if (nrow(b) == 0L || (all(incomplete) && all(is.na(b$estimate)))) {
+    stop(sprintf("band \"%s\" has no rows with limits or estimates available", label), call. = FALSE)
   }
-  if (any(b$lower > b$upper + sqrt(.Machine$double.eps))) {
+  if (any(b$lower > b$upper + sqrt(.Machine$double.eps), na.rm = TRUE)) {
     stop(sprintf("band \"%s\" has a lower limit above its upper limit", label), call. = FALSE)
   }
   b <- b[order(b$time), , drop = FALSE]
@@ -345,9 +350,13 @@ plot_compare_bands <- function(bands, labels = NULL, fit = NULL, col = NULL,
   all(vapply(values[-1], function(v) isTRUE(all.equal(v, values[[1]])), logical(1)))
 }
 
+.pcb_same_grid <- function(bands) {
+  first <- bands[[1]]
+  all(vapply(bands[-1L], function(b) identical(b$time, first$time) &&
+               identical(is.na(b$estimate), is.na(first$estimate)), logical(1)))
+}
+
 # Coordinates of a right-continuous step function (or a polyline).
 .pcb_path <- function(time, value, step) {
-  if (!step || length(time) < 2L) return(list(x = time, y = value))
-  m <- length(time)
-  list(x = rep(time, each = 2L)[-1L], y = rep(value, each = 2L)[-(2L * m)])
+  .viz_path(time, value, step)
 }
