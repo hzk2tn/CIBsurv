@@ -1,6 +1,6 @@
 .band_transform <- function(s, w, transform) {
   
-  if (transform == "plain") {
+  if (transform == "linear") {
     
     lower <- s - w
     upper <- s + w
@@ -205,7 +205,7 @@
 }
 
 conf_bands <- function(fit, method = c("hall_wellner", "equal_precision"), 
-                       transform = c("log_log", "plain", "arcsine"), 
+                       transform = c("log_log", "linear", "arcsine"), 
                        conf_level = 0.95, time_range = NULL) {
   
   method <- match.arg(method)
