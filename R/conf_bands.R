@@ -204,6 +204,74 @@
   )
 }
 
+#' Simultaneous confidence bands for a survival curve
+#'
+#' Construct simultaneous confidence bands for a Kaplan-Meier
+#' survival estimate using the Hall-Wellner or equal-precision
+#' method.
+#'
+#' @param fit A survfit object containing a single, unweighted,
+#'   right-censored Kaplan-Meier survival curve.
+#' @param method Confidence band method: `"hall_wellner"` or
+#'   `"equal_precision"`.
+#' @param transform Transformation used to construct the band:
+#'   `"log_log"` (default), `"linear"`, or `"arcsine"`.
+#' @param conf_level Desired simultaneous confidence level,
+#'   strictly between zero and one.
+#' @param time_range Numeric vector of length two specifying
+#'   the interval over which the confidence band is constructed.
+#'   If NULL, the range of recorded times with nondegenerate
+#'   survival estimates and positive finite Greenwood standard
+#'   errors is used.
+#'
+#' @return A data frame containing the following columns:
+#'   \describe{
+#'     \item{time}{Evaluation time.}
+#'     \item{estimate}{Kaplan-Meier survival estimate.}
+#'     \item{lower}{Lower confidence band limit.}
+#'     \item{upper}{Upper confidence band limit.}
+#'     \item{method}{Confidence band method.}
+#'     \item{conf_level}{Nominal confidence level.}
+#'     \item{transform}{Transformation used.}
+#'   }
+#'
+#' @details
+#' Confidence bands are constructed over the specified time
+#' interval using Greenwood variance estimates. The requested
+#' endpoints are included, and survival estimates between
+#' recorded times are evaluated as right-continuous step
+#' functions.
+#'
+#' The current implementation requires survival estimates
+#' strictly between zero and one and positive finite Greenwood
+#' standard errors throughout the requested interval.
+#'
+#' Weighted, clustered, left-truncated, competing-risk, and
+#' regression-based survival fits are not supported.
+#'
+#' The methods assume independent subjects and independent
+#' right censoring. Coverage is asymptotic, and critical values
+#' for restricted intervals are numerically approximated
+#' without a rigorous numerical error bound.
+#'
+#' @references
+#' Hall, W. J. and Wellner, J. A. (1980).
+#' Confidence bands for a survival curve from censored data.
+#' Biometrika, 67(1), 133--143.
+#'
+#' Nair, V. N. (1984).
+#' Confidence bands for survival functions with censored data:
+#' a comparative study. Technometrics, 26(3), 265--275.
+#'
+#' @seealso [surv_diff_bands()]
+#' @examples
+#' fit <- survival::survfit(
+#'   survival::Surv(time, status) ~ 1,
+#'   data = survival::lung
+#' )
+#' conf_bands(fit, method = "equal_precision",
+#'            time_range = c(100, 500))
+#' @export
 conf_bands <- function(fit, method = c("hall_wellner", "equal_precision"), 
                        transform = c("log_log", "linear", "arcsine"), 
                        conf_level = 0.95, time_range = NULL) {
