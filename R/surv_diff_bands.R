@@ -21,7 +21,7 @@
 
 surv_diff_bands <- function(fit1, fit2,
                             method = c("hall_wellner", "equal_precision"),
-                            transform = c("log_log", "plain", "arcsine"),
+                            transform = c("log_log", "linear", "arcsine"),
                             conf_level = 0.95, time_range = NULL) {
   
   method <- match.arg(method)
