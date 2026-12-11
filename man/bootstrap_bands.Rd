@@ -4,8 +4,15 @@
 \alias{bootstrap_bands}
 \title{Simultaneous bootstrap confidence band for a survival curve}
 \usage{
-bootstrap_bands(time, status = NULL, times, conf_level = 0.95,
-  conf_type = c("log-log", "log", "plain"), B = 1000, seed = NULL)
+bootstrap_bands(
+  time,
+  status = NULL,
+  times,
+  conf_level = 0.95,
+  conf_type = c("log-log", "log", "plain"),
+  B = 1000,
+  seed = NULL
+)
 }
 \arguments{
 \item{time}{Numeric vector of observed times, or a data frame containing
@@ -38,21 +45,21 @@ and sample information.
 \description{
 Compute Kaplan-Meier estimates and a simultaneous max-t bootstrap band at
 selected times. The calculations use the same nonparametric subject
-bootstrap and output format as \code{bootstrap_ci()}.
+bootstrap and output format as \code{\link[=bootstrap_ci]{bootstrap_ci()}}.
 }
 \details{
 This is a band over the requested evaluation times, not a guarantee
 of coverage between them. The underlying subject-level bootstrap assumes
-independent subjects and independent right censoring. See \code{bootstrap_ci()}
+independent subjects and independent right censoring. See \code{\link[=bootstrap_ci]{bootstrap_ci()}}
 for details on zero-variability times, survival limits at zero, and times
 outside the observed follow-up range.
-}
-\references{
-Efron, B. (1981). Censored data and the bootstrap. Journal of
-the American Statistical Association, 76(374), 312--319.
 }
 \examples{
 dat <- data.frame(time = c(1, 2, 2, 3, 4), status = c(1, 1, 0, 1, 0))
 bootstrap_bands(dat, times = c(1, 2, 3), B = 200, seed = 1)
+}
+\references{
+Efron, B. (1981). Censored data and the bootstrap. Journal of
+the American Statistical Association, 76(374), 312--319.
 }
 \keyword{survival}
