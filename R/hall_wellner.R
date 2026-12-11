@@ -17,10 +17,14 @@
 hall_wellner <- function(s, sigma, n, conf_level) {
   .band_validate_inputs(s, sigma, n, conf_level)
 
-  a <- n * sigma^2 / (1 + n * sigma^2)
-  a_range <- range(a)
+  clock <- .band_greenwood_clock(sigma, n)
+  a_range <- range(clock$a)
   critical <- .band_hw_quantile(a_range[1], a_range[2], conf_level)
-  critical * s * (1 + n * sigma^2) / sqrt(n)
+  width <- critical * s * (1 + clock$variance) / sqrt(n)
+  if (any(!is.finite(width))) {
+    stop("the calculated Hall-Wellner widths are not finite.", call. = FALSE)
+  }
+  width
 }
 
 .band_validate_inputs <- function(s, sigma, n, conf_level) {
@@ -39,6 +43,16 @@ hall_wellner <- function(s, sigma, n, conf_level) {
     stop("conf_level must be a single number between 0 and 1.", call. = FALSE)
   }
   invisible(NULL)
+}
+
+.band_greenwood_clock <- function(sigma, n) {
+  variance <- n * sigma^2
+  a <- variance / (1 + variance)
+  if (any(!is.finite(variance)) || any(variance <= 0) ||
+      any(!is.finite(a)) || any(a <= 0 | a >= 1)) {
+    stop("n and sigma must yield finite, nondegenerate Greenwood time values.", call. = FALSE)
+  }
+  list(variance = variance, a = a)
 }
 
 # Two-sided Kolmogorov distribution for sup |B(u)|, B a standard Brownian
@@ -63,7 +77,15 @@ hall_wellner <- function(s, sigma, n, conf_level) {
 # CDF of sup |B(u)| on a restricted interval [a_lower, a_upper]. The process
 # is Markov between grid points; a Brownian-bridge crossing correction reduces
 # the discretization error from monitoring only those grid points.
-.band_hw_survival <- function(bound, a_lower, a_upper, nodes = 81L) {
+.band_hw_survival <- function(bound, a_lower, a_upper, nodes = 81L, steps = NULL) {
+  if (!is.numeric(nodes) || length(nodes) != 1L || !is.finite(nodes) ||
+      nodes < 3 || nodes != floor(nodes)) {
+    stop("nodes must be an integer of at least 3.", call. = FALSE)
+  }
+  if (!is.null(steps) && (!is.numeric(steps) || length(steps) != 1L ||
+      !is.finite(steps) || steps < 1 || steps != floor(steps))) {
+    stop("steps must be a positive integer.", call. = FALSE)
+  }
   if (a_lower == 0 && a_upper == 1) return(.band_kolmogorov_cdf(bound))
   if (a_lower == a_upper && a_lower %in% c(0, 1)) return(1)
 
@@ -79,7 +101,8 @@ hall_wellner <- function(s, sigma, n, conf_level) {
     return(2 * stats::pnorm(bound / sqrt(variance)) - 1)
   }
 
-  steps <- as.integer(max(40, min(600, ceiling(span * 40))))
+  if (is.null(steps)) steps <- max(40, min(600, ceiling(span * 40)))
+  steps <- as.integer(steps)
   u <- stats::plogis(seq(logit_lower, logit_upper, length.out = steps + 1L))
   x <- seq(-bound, bound, length.out = nodes)
   edges <- c(-bound, (x[-1] + x[-nodes]) / 2, bound)
@@ -107,7 +130,7 @@ hall_wellner <- function(s, sigma, n, conf_level) {
   max(0, min(1, sum(mass)))
 }
 
-.band_hw_quantile <- function(a_lower, a_upper, conf_level) {
+.band_hw_quantile <- function(a_lower, a_upper, conf_level, nodes = 81L, steps = NULL) {
   if (!is.finite(a_lower) || !is.finite(a_upper) ||
       a_lower < 0 || a_upper > 1 || a_lower > a_upper) {
     stop("the Hall-Wellner time range must lie in [0, 1].", call. = FALSE)
@@ -121,7 +144,7 @@ hall_wellner <- function(s, sigma, n, conf_level) {
   }
 
   objective <- function(bound) {
-    .band_hw_survival(bound, a_lower, a_upper) - conf_level
+    .band_hw_survival(bound, a_lower, a_upper, nodes = nodes, steps = steps) - conf_level
   }
   stats::uniroot(objective, interval = c(1e-5, 8), tol = 2e-5)$root
 }
