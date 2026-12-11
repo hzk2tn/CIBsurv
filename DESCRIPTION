@@ -21,9 +21,9 @@ BugReports: https://github.com/hzk2tn/CIBsurv/issues
 Imports:
     expm,
     graphics,
-    grDevices
+    grDevices,
+    survival
 Suggests:
-    survival,
     testthat (>= 3.0.0)
 Config/testthat/edition: 3
 Config/roxygen2/markdown: TRUE
