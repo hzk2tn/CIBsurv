@@ -14,11 +14,17 @@ test_that("residual diagnostics retain aligned model observations", {
     b <- martingale_plot(f, x, smooth = FALSE)
     expect_identical(rownames(a), ids)
     expect_identical(rownames(b), ids)
-    expect_equal(a$deviance, unname(stats::residuals(f, type = "deviance", na.action = "na.omit")))
+    dev <- stats::residuals(f, type = "deviance")
+    mart <- stats::residuals(f, type = "martingale")
+    if (inherits(f$na.action, "exclude")) {
+      dev <- dev[-as.integer(f$na.action)]
+      mart <- mart[-as.integer(f$na.action)]
+    }
+    expect_equal(a$deviance, unname(dev))
     lp <- stats::predict(f, type = "lp")
     if (inherits(f$na.action, "exclude")) lp <- lp[-as.integer(f$na.action)]
     expect_equal(a$x, unname(lp))
-    expect_equal(b$martingale, unname(stats::residuals(f, type = "martingale", na.action = "na.omit")))
+    expect_equal(b$martingale, unname(mart))
     expect_no_error(deviance_plot(f))
     expect_error(martingale_plot(f, rev(x), smooth = FALSE), "identifiers")
   }

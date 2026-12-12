@@ -16,7 +16,10 @@
 }
 
 .residual_diagnostic_residuals <- function(fit, type, frame) {
-  res <- stats::residuals(fit, type = type, na.action = "na.omit")
+  res <- stats::residuals(fit, type = type)
+  if (length(res) != nrow(frame) && inherits(fit$na.action, "exclude")) {
+    res <- res[-as.integer(fit$na.action)]
+  }
   if (!is.numeric(res) || !is.null(dim(res)) || length(res) != nrow(frame)) {
     stop("Could not align residuals with the observations retained in the fit.", call. = FALSE)
   }
