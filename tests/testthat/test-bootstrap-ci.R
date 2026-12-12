@@ -88,6 +88,7 @@ test_that("invalid inputs give clear errors", {
   expect_error(bootstrap_ci(km_data()), "times must be supplied")
   expect_error(bootstrap_ci(km_data(), times = 1, B = 5), "B must be")
   expect_error(bootstrap_ci(km_data(), times = 1, B = 100.5), "B must be")
+  expect_error(bootstrap_ci(km_data(), times = 1, B = .Machine$integer.max + 1), "B must be")
   expect_error(bootstrap_ci(km_data(), times = 1, seed = "a"), "seed")
   expect_error(bootstrap_ci(km_data(), times = 1, conf_type = "logit"))
 })

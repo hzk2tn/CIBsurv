@@ -101,6 +101,7 @@ test_that("invalid inputs give clear errors", {
   expect_error(simultaneous_ci(km_data()), "times must be supplied")
   expect_error(simultaneous_ci(km_data(), times = 1, method = "hsd"))
   expect_error(simultaneous_ci(km_data(), times = 1, n_sim = 10), "n_sim")
+  expect_error(simultaneous_ci(km_data(), times = 1, n_sim = .Machine$integer.max + 1), "n_sim")
   expect_error(simultaneous_ci(km_data(), times = 1, seed = -1), "seed")
   expect_error(simultaneous_ci(km_data(), times = 1, conf_level = 0), "conf_level")
 })

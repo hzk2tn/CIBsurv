@@ -47,8 +47,10 @@
 }
 
 .check_count <- function(x, name, min) {
-  if (!is.numeric(x) || length(x) != 1L || !is.finite(x) || x < min || x != floor(x)) {
-    stop(sprintf("%s must be a single integer >= %d", name, as.integer(min)), call. = FALSE)
+  if (!is.numeric(x) || length(x) != 1L || !is.finite(x) || x < min ||
+      x > .Machine$integer.max || x != floor(x)) {
+    stop(sprintf("%s must be a single integer between %d and %d", name,
+                 as.integer(min), .Machine$integer.max), call. = FALSE)
   }
   as.integer(x)
 }
