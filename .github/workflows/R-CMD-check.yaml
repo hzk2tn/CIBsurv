@@ -25,6 +25,14 @@ jobs:
         with:
           r-version: ${{ matrix.r }}
           use-public-rspm: true
+      - name: Configure gettext for macOS R-devel source dependencies
+        if: runner.os == 'macOS' && matrix.r == 'devel'
+        shell: bash
+        run: |
+          brew list gettext >/dev/null 2>&1 || brew install gettext
+          prefix="$(brew --prefix gettext)"
+          mkdir -p ~/.R
+          printf 'CPPFLAGS += -I%s/include\nLDFLAGS += -L%s/lib\n' "$prefix" "$prefix" >> ~/.R/Makevars
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           extra-packages: any::rcmdcheck
