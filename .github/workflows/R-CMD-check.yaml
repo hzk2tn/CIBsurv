@@ -53,6 +53,7 @@ jobs:
         with:
           r-version: release
           use-public-rspm: true
+      - uses: r-lib/actions/setup-tinytex@v2
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           extra-packages: any::rcmdcheck
@@ -63,7 +64,7 @@ jobs:
         shell: Rscript {0}
         run: |
           rcmdcheck::rcmdcheck("CIBsurv_0.1.0.tar.gz",
-            args = c("--as-cran", "--no-manual"),
+            args = "--as-cran",
             check_dir = "source-check", error_on = "warning")
       - name: Retain source package and check log
         if: always()
