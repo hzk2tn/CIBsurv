@@ -7,3 +7,6 @@
 ^CONTRIBUTING\.md$
 ^docs$
 ^validation$
+^cran-comments\.md$
+^CRAN-READINESS\.md$
+^SUBMISSION-COMMENTS\.md$
