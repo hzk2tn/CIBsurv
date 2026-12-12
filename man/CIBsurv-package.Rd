@@ -6,8 +6,8 @@
 \alias{CIBsurv-package}
 \title{CIBsurv: Confidence Intervals and Bands for Survival Analysis}
 \description{
-Infrastructure for a collaborative survival analysis package. Statistical
-methods are under development.
+Methods for survival confidence intervals and bands, their visualization,
+simulation-based evaluation, and selected survival-model diagnostics.
 }
 \seealso{
 Useful links:

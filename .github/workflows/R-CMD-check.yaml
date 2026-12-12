@@ -14,7 +14,36 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        r: [release, devel]
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      R_KEEP_PKG_SOURCE: yes
+    steps:
+      - uses: actions/checkout@v6
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          r-version: ${{ matrix.r }}
+          use-public-rspm: true
+      - name: Configure gettext for macOS R-devel source dependencies
+        if: runner.os == 'macOS' && matrix.r == 'devel'
+        shell: bash
+        run: |
+          brew list gettext >/dev/null 2>&1 || brew install gettext
+          prefix="$(brew --prefix gettext)"
+          mkdir -p ~/.R
+          printf 'CPPFLAGS += -I%s/include\nLDFLAGS += -L%s/lib\n' "$prefix" "$prefix" >> ~/.R/Makevars
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          extra-packages: any::rcmdcheck
+          needs: check
+      - uses: r-lib/actions/check-r-package@v2
+        with:
+          args: 'c("--as-cran", "--no-manual")'
+          error-on: '"warning"'
+
+  release-source:
+    runs-on: ubuntu-latest
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
       R_KEEP_PKG_SOURCE: yes
@@ -24,8 +53,28 @@ jobs:
         with:
           r-version: release
           use-public-rspm: true
+      - uses: r-lib/actions/setup-tinytex@v2
+      - uses: r-lib/actions/setup-pandoc@v2
+      - name: Install HTML validation tool
+        run: sudo apt-get update && sudo apt-get install -y tidy
       - uses: r-lib/actions/setup-r-dependencies@v2
         with:
           extra-packages: any::rcmdcheck
           needs: check
-      - uses: r-lib/actions/check-r-package@v2
+      - name: Build source package with current R release
+        run: R CMD build .
+      - name: Check the exact source package
+        shell: Rscript {0}
+        run: |
+          rcmdcheck::rcmdcheck("CIBsurv_0.1.0.tar.gz",
+            args = "--as-cran",
+            check_dir = "source-check", error_on = "warning")
+      - name: Retain source package and check log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cran-source-${{ github.sha }}
+          path: |
+            CIBsurv_0.1.0.tar.gz
+            source-check/CIBsurv.Rcheck/00check.log
+          if-no-files-found: error

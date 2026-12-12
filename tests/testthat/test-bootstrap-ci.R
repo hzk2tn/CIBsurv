@@ -69,6 +69,16 @@ test_that("results are reproducible with set.seed when seed is NULL", {
   expect_identical(a, b)
 })
 
+test_that("seeded bootstrap preserves a cached Box-Muller state on rejection", {
+  old <- RNGkind(); on.exit(do.call(RNGkind, as.list(old)), add = TRUE)
+  RNGkind(normal.kind = "Box-Muller")
+  set.seed(123); rnorm(1); expected <- rnorm(1)
+  set.seed(123); rnorm(1); before <- .Random.seed
+  expect_error(bootstrap_ci(km_data(), times = 1, B = 20, seed = 1), "Box-Muller")
+  expect_identical(.Random.seed, before)
+  expect_identical(rnorm(1), expected)
+})
+
 test_that("times before the first event give the interval [1, 1]", {
   res <- bootstrap_ci(km_data(), times = 0.5, B = 50, seed = 1)
   expect_equal(c(res$estimate, res$lower, res$upper, res$std_error), c(1, 1, 1, 0))
@@ -88,6 +98,7 @@ test_that("invalid inputs give clear errors", {
   expect_error(bootstrap_ci(km_data()), "times must be supplied")
   expect_error(bootstrap_ci(km_data(), times = 1, B = 5), "B must be")
   expect_error(bootstrap_ci(km_data(), times = 1, B = 100.5), "B must be")
+  expect_error(bootstrap_ci(km_data(), times = 1, B = .Machine$integer.max + 1), "B must be")
   expect_error(bootstrap_ci(km_data(), times = 1, seed = "a"), "seed")
   expect_error(bootstrap_ci(km_data(), times = 1, conf_type = "logit"))
 })

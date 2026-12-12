@@ -18,6 +18,8 @@
 #' @param seed Optional nonnegative integer seed. When supplied, the caller's
 #'   random-number state is restored after the calculation. When `NULL`, the
 #'   current RNG stream is used, so `set.seed()` before the call is reproducible.
+#'   A supplied seed is not supported with the Box-Muller normal generator,
+#'   whose cached state cannot be restored in R.
 #'
 #' @return A data frame with `time`, `estimate`, `lower`, `upper`, and
 #'   `std_error` columns, plus a `"ci"` attribute with the method, simultaneous

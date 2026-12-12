@@ -50,7 +50,9 @@ the inference callback; do not put simulation truth or latent data here.}
 \item{seed}{Optional nonnegative integer master seed. If omitted, one seed is
 drawn from the caller's RNG and returned. Simulation and inference use
 distinct L'Ecuyer-CMRG streams per replication. With an explicit seed the
-caller's RNG state is restored on return.}
+caller's RNG state is restored on return.
+The caller's Box-Muller normal generator is not supported, because its
+cached state cannot be restored when switching RNG kinds in R.}
 
 \item{mc_confidence}{Confidence level for Monte Carlo uncertainty intervals,
 distinct from the inference method's nominal level, which can be supplied

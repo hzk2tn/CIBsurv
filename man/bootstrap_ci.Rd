@@ -37,7 +37,9 @@ recommended).}
 \item{seed}{Optional nonnegative integer. If supplied, resampling is run
 with \code{set.seed(seed)} and the caller's random number state is restored
 afterwards. If \code{NULL}, the current RNG stream is used, so \code{set.seed()}
-before the call also makes results reproducible.}
+before the call also makes results reproducible.
+A supplied seed is not supported with the Box-Muller normal generator,
+whose cached state cannot be restored in R.}
 }
 \value{
 A data frame in the same format as \code{\link[=surv_ci]{surv_ci()}}; \code{std_error} is the

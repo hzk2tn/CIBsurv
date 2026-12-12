@@ -35,6 +35,8 @@
 #'   drawn from the caller's RNG and returned. Simulation and inference use
 #'   distinct L'Ecuyer-CMRG streams per replication. With an explicit seed the
 #'   caller's RNG state is restored on return.
+#'   The caller's Box-Muller normal generator is not supported, because its
+#'   cached state cannot be restored when switching RNG kinds in R.
 #' @param mc_confidence Confidence level for Monte Carlo uncertainty intervals,
 #'   distinct from the inference method's nominal level, which can be supplied
 #'   as `settings$conf_level` and is passed to the callback unchanged.
@@ -116,6 +118,7 @@ evaluate_coverage <- function(scenario, inference, truth = NULL, times, repetiti
   truth <- .coverage_scenario_truth(scenario, truth)
   truth_values <- .coverage_truth(truth, times)
   if (!is.null(band_domain)) .coverage_truth(truth, band_domain)
+  .check_restorable_rng()
   if (is.null(seed)) seed <- sample.int(.Machine$integer.max, 1L)
   old_kind <- RNGkind()
   had_seed <- exists(".Random.seed", envir = .GlobalEnv, inherits = FALSE)
