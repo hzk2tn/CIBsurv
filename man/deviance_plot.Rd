@@ -8,15 +8,21 @@ deviance_plot(
   fit,
   against = c("linear.predictor", "index"),
   smooth = TRUE,
+  xlab = against,
+  ylab = "Deviance residual",
   ...
 )
 }
 \arguments{
-\item{fit}{A fitted model from \code{\link[survival:coxph]{survival::coxph()}}.}
+\item{fit}{A fitted ordinary or counting-process \code{\link[survival:coxph]{survival::coxph()}} model.
+Stratification and observation weights are supported; multistate models
+are not supported.}
 
 \item{against}{Either \code{"linear.predictor"} (default) or \code{"index"}.}
 
 \item{smooth}{Logical; add a lowess smoother?}
+
+\item{xlab, ylab}{Axis labels.}
 
 \item{...}{Further arguments passed to \code{\link[graphics:plot]{graphics::plot()}}.}
 }
@@ -30,5 +36,17 @@ predictor (or observation index) to check for outliers and poor fit.
 \details{
 Deviance residuals are a symmetrised transformation of martingale
 residuals and should scatter roughly symmetrically around zero.
-Observations with |residual| above about 2-3 deserve a closer look.
+Large residuals may warrant closer inspection, but are not a formal test.
+Rows represent observations retained in the fitted model, in model-frame
+order, for both \code{na.omit} and \code{na.exclude}; counting-process fits have one
+row per retained interval. Missing or non-finite pairs are omitted from
+the plot and smoother, with a warning, but remain in the returned data.
+LOWESS is omitted with a warning when fewer than three finite pairs or
+fewer than two distinct x values are available.
+}
+\examples{
+fit <- survival::coxph(survival::Surv(time, status == 2) ~ age + sex,
+                       data = survival::lung)
+diagnostic <- deviance_plot(fit, smooth = FALSE)
+head(diagnostic)
 }
