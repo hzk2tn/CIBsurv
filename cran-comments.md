@@ -2,8 +2,8 @@
 
 This is a proposed first submission. Final-head cross-platform and external checks are pending; the maintainer must confirm contributor agreement and source provenance before making the required CRAN warranties.
 
-* Ubuntu x86-64, R 4.6.2: `R CMD check --as-cran` on the current-R release source archive, 0 errors, 0 warnings and 1 note. The note identifies the package as a new submission and gives the maintainer. PDF and HTML manual checks passed, with Pandoc and HTML Tidy available.
-* Windows x86-64, R 4.6.1: the updated source passed `R CMD check --as-cran`, with 0 errors, 0 warnings and the same new-submission note. PDF and HTML manual checks passed. Compared with the Ubuntu archive, all 78 package file contents agree after normalizing line endings, except R's generated `Packaged` timestamp and builder name in DESCRIPTION.
-* Windows R-devel Win-builder: the current-R release source archive was uploaded; the service acknowledged receipt and its emailed results are pending.
+* Ubuntu x86-64, R 4.6.2: `R CMD check --as-cran` on the updated source archive, 0 errors, 0 warnings and 1 note. The note identifies the package as a new submission and gives the maintainer. PDF and HTML manual checks passed, with Pandoc and HTML Tidy available. A later README installation clarification requires a final-archive check.
+* Windows x86-64, R 4.6.1: the updated source passed `R CMD check --as-cran`, with 0 errors, 0 warnings and the same new-submission note. PDF and HTML manual checks passed. Compared with the Ubuntu archive checked at that point, all 78 package file contents agree after normalizing line endings, except R's generated `Packaged` timestamp and builder name in DESCRIPTION. The README was clarified subsequently.
+* Windows R-devel Win-builder: the source archive with the corrected code and earlier README was uploaded; the service acknowledged receipt and its emailed results are pending.
 
 The original local check attempt failed to build the PDF manual because the host TeX installation lacked Courier metrics and `makeindex`. Supplying these in an isolated check toolchain resolved the environment failure; the unsuccessful logs are retained. The earlier Ubuntu source job lacked Pandoc and HTML Tidy, resulting in two additional tool-availability notes; both tools were installed for the current-R release source check.

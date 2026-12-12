@@ -13,14 +13,13 @@ Methods have different assumptions and supported data types. In particular, the 
 
 ## Installation
 
-The 0.1.0 release is being prepared for CRAN and has not yet been accepted. Install the development version from GitHub:
+Once version 0.1.0 is available on CRAN, install it with:
 
 ```r
-install.packages("remotes")
-remotes::install_github("hzk2tn/CIBsurv")
+install.packages("CIBsurv")
 ```
 
-After CRAN acceptance, `install.packages("CIBsurv")` will install the published version.
+Before CRAN publication, a built source archive can be installed from a shell with `R CMD INSTALL CIBsurv_0.1.0.tar.gz`.
 
 ## Example
 
