@@ -1,0 +1,21 @@
+args <- commandArgs(trailingOnly=TRUE)
+if (length(args) < 1) stop('Usage: Rscript validation/case-study/run.R OUTPUT_DIR [repetitions] [workers] [chunk]')
+output <- normalizePath(args[1], mustWork=FALSE)
+reps <- if (length(args)>=2) as.integer(args[2]) else 1000L
+workers <- if (length(args)>=3) as.integer(args[3]) else 8L
+chunk <- if (length(args)>=4) as.integer(args[4]) else 25L
+stopifnot(reps > 0, workers > 0, chunk > 0)
+dir.create(output, recursive=TRUE, showWarnings=FALSE)
+pkgload::load_all('.', quiet=TRUE)
+source('validation/case-study/study.R')
+jobs <- list()
+for (start in seq.int(1L,reps,by=chunk)) for (n in c(50L,100L,500L))
+  for (censoring in c(.1,.3,.5)) for (method in methods)
+    jobs[[length(jobs)+1L]] <- list(n=n,censoring=censoring,method=method,ids=seq.int(start,min(reps,start+chunk-1L)))
+cl <- parallel::makePSOCKcluster(workers)
+on.exit(parallel::stopCluster(cl))
+parallel::clusterEvalQ(cl, {pkgload::load_all('.',quiet=TRUE); source('validation/case-study/study.R'); NULL})
+parallel::clusterExport(cl, 'output')
+completed <- parallel::parLapplyLB(cl, jobs, function(job) run_shard(job, output), chunk.size=1L)
+cat('Completed',length(completed),'shards\n')
+writeLines(capture.output(sessionInfo()), file.path(output,'session.txt'))

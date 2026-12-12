@@ -1,0 +1,1 @@
+Scenario n=100, target censoring=0.30; replication 6; observed censoring=0.300. Selection: among replications with all four methods available, minimize absolute difference between observed and target censoring; break ties by smallest replication ID. No coverage outcomes used.
