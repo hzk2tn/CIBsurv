@@ -20,6 +20,8 @@
 #'   for `"maxt"` is run with `set.seed(seed)` and the caller's random number
 #'   state is restored afterwards. If `NULL`, the current RNG stream is used,
 #'   so `set.seed()` before the call also makes results reproducible.
+#'   A supplied seed is not supported with the Box-Muller normal generator,
+#'   whose cached state cannot be restored in R.
 #'
 #' @return A data frame in the same format as [surv_ci()]. The `"ci"`
 #'   attribute has `interval = "simultaneous"`, the `method`, and the

@@ -105,3 +105,13 @@ test_that("invalid inputs give clear errors", {
   expect_error(simultaneous_ci(km_data(), times = 1, seed = -1), "seed")
   expect_error(simultaneous_ci(km_data(), times = 1, conf_level = 0), "conf_level")
 })
+
+test_that("seeded max-t does not disturb a cached Box-Muller normal", {
+  old <- RNGkind(); on.exit(do.call(RNGkind, as.list(old)), add = TRUE)
+  RNGkind(normal.kind = "Box-Muller")
+  set.seed(123); rnorm(1); expected <- rnorm(1)
+  set.seed(123); rnorm(1); before <- .Random.seed
+  expect_error(simultaneous_ci(km_data(), times = c(1, 2), method = "maxt", seed = 1), "Box-Muller")
+  expect_identical(.Random.seed, before)
+  expect_identical(rnorm(1), expected)
+})

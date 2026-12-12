@@ -34,7 +34,9 @@ recommended).}
 
 \item{seed}{Optional nonnegative integer seed. When supplied, the caller's
 random-number state is restored after the calculation. When \code{NULL}, the
-current RNG stream is used, so \code{set.seed()} before the call is reproducible.}
+current RNG stream is used, so \code{set.seed()} before the call is reproducible.
+A supplied seed is not supported with the Box-Muller normal generator,
+whose cached state cannot be restored in R.}
 }
 \value{
 A data frame with \code{time}, \code{estimate}, \code{lower}, \code{upper}, and

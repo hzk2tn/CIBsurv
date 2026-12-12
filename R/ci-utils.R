@@ -176,6 +176,7 @@
 # With seed = NULL the caller's RNG stream is used as is.
 .with_seed <- function(seed, expr) {
   if (is.null(seed)) return(expr)
+  .check_restorable_rng()
   env <- globalenv()
   had_seed <- exists(".Random.seed", envir = env, inherits = FALSE)
   if (had_seed) old_seed <- get(".Random.seed", envir = env, inherits = FALSE)
@@ -188,6 +189,15 @@
   })
   set.seed(seed)
   expr
+}
+
+# R's Box-Muller generator keeps a cached normal outside .Random.seed. Calling
+# set.seed() or switching RNGkind() loses that cache and cannot be undone.
+.check_restorable_rng <- function() {
+  if (identical(RNGkind()[2L], "Box-Muller")) {
+    stop("the caller's Box-Muller normal RNG state cannot be preserved; change normal.kind or use seed = NULL where supported", call. = FALSE)
+  }
+  invisible(NULL)
 }
 
 # ---- output ------------------------------------------------------------------
